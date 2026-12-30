@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Four Legends: Descent</title>
+<meta name="description" content="Turn-based roguelike with weapons that bounce">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--background); color: var(--foreground); font-family: ui-monospace, "JetBrainsMono Nerd Font", monospace; }
+  canvas { display: block; }
+  #hud { position: fixed; inset: 16px 20px auto 20px; display: flex; justify-content: space-between; font-size: 20px; pointer-events: none; }
+  .screen { position: fixed; inset: 0; display: none; place-items: center; text-align: center; pointer-events: none; background: color-mix(in srgb, var(--background) 45%, transparent); }
+  .screen.show { display: grid; }
+  .screen > div { padding: 28px 44px; border-radius: 14px; background: color-mix(in srgb, var(--background) 88%, transparent); border: 1px solid color-mix(in srgb, var(--foreground) 14%, transparent); }
+  .screen button, .screen [data-click] { pointer-events: auto; }
+  .screen h1 { margin: 0 0 16px; font-size: 54px; letter-spacing: 4px; color: var(--accent); }
+  .screen p { margin: 8px 0; font-size: 18px; }
+  .key { color: var(--accent); }
+  .dim { color: color-mix(in srgb, var(--foreground) 55%, var(--background)); }
+  #hud { align-items: center; gap: 12px; }
+  #hud > span, #panel > span { padding: 4px 10px; border-radius: 8px; background: color-mix(in srgb, var(--background) 82%, transparent); } #hud .dim { color: var(--foreground); }
+  #hud, #tags, #herald, #panel, #picks { visibility: hidden; }
+  .playing #hud, .playing #tags, .playing #herald, .playing #panel, .playing #picks { visibility: visible; }
+  #hearts { display: flex; gap: 4px; } #hearts i { width: 15px; height: 18px; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); background: color-mix(in srgb, var(--foreground) 25%, var(--background)); } #hearts i.full { background: var(--red); }
+  #floor { margin-right: auto; }
+  #tags { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
+  .tag { position: absolute; left: 0; top: 0; padding: 1px 6px; border-radius: 6px; font-size: 15px; line-height: 19px; white-space: nowrap; background: color-mix(in srgb, var(--background) 88%, transparent); border: 1px solid color-mix(in srgb, var(--foreground) 40%, transparent); }
+  .tag svg { width: 13px; height: 13px; margin-right: 4px; vertical-align: -2px; fill: currentColor; }
+  .tag.angry { border-color: var(--red); color: var(--red-text); } .tag.hit { background: var(--yellow); color: var(--background); border-color: var(--yellow); }
+  .pop { position: absolute; transform: translate(-50%, -50%); font-size: 26px; font-weight: 800; color: var(--yellow-text); white-space: nowrap; text-shadow: 0 0 5px var(--background), 0 0 5px var(--background), 0 0 2px var(--background); animation: rise 1s ease-out forwards; }
+  .pop.big { font-size: 38px; color: var(--orange-text); } .pop.ouch { font-size: 36px; color: var(--red-text); } .pop.gain { color: var(--green-text); font-size: 22px; }
+  @keyframes rise { 0% { margin-top: 10px; scale: .5; } 18% { scale: 1.25; } 30% { scale: 1; } 100% { margin-top: -52px; opacity: 0; } }
+  #herald { position: fixed; left: 50%; top: 14%; transform: translate(-50%, -14px); padding: 10px 30px; border-radius: 10px; font-size: 30px; font-weight: 700; opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; background: color-mix(in srgb, var(--background) 90%, transparent); border: 2px solid var(--accent); }
+  #herald.show { opacity: 1; transform: translate(-50%, 0); }
+  #panel { position: fixed; inset: auto 20px 14px 20px; display: flex; align-items: center; gap: 12px; font-size: 16px; pointer-events: none; } #tip { font-weight: 700; } #tip.good { color: var(--green-text); } #relics { margin-left: auto; color: var(--yellow-text); } #relics:empty { visibility: hidden; }
+  #picks { position: fixed; inset: 0; display: grid; place-items: center; text-align: center; background: color-mix(in srgb, var(--background) 45%, transparent); }
+  #picks > div { padding: 26px 34px; border-radius: 14px; background: color-mix(in srgb, var(--background) 94%, transparent); border: 1px solid color-mix(in srgb, var(--foreground) 14%, transparent); }
+  #picks h2 { margin: 0 0 6px; font-size: 32px; color: var(--bright); } #picks p { margin: 6px 0; font-size: 17px; } #choices { display: flex; gap: 14px; margin: 18px 0; }
+  #choices button { width: 230px; padding: 18px 16px; display: flex; flex-direction: column; gap: 10px; } #choices b { font-size: 20px; color: var(--yellow-text); } #choices span { font-size: 16px; line-height: 1.4; } #choices button.on { border-color: var(--accent); outline: 2px solid var(--accent); }
+  button { font: inherit; font-size: 17px; padding: 10px 16px; border-radius: 10px; cursor: pointer; color: var(--foreground); background: color-mix(in srgb, var(--foreground) 10%, var(--background)); border: 1px solid color-mix(in srgb, var(--foreground) 30%, transparent); }
+  .row { display: flex; gap: 10px; justify-content: center; margin: 14px 0; } .row .on { border-color: var(--accent); outline: 2px solid var(--accent); }
+  [hidden] { display: none !important; }
+  #help table { margin: 12px auto; border-spacing: 20px 6px; font-size: 18px; text-align: left; }
+  #over-detail { white-space: pre-line; line-height: 1.5; }
+</style>
+<!-- three.js 0.180 and its bloom passes, as one global THREE. Game Vibes keeps
+     three.min.js beside the games, since a page opened from a file can load a
+     script next to it but not a module. -->
+<script src="../three.min.js"></script>
+</head>
+<body>
+<div id="hud"><span id="hearts"></span><span id="floor"></span><span id="score">0</span><span class="dim"><span data-say="best"></span> <span id="best">—</span></span></div>
+
+<div id="tags" aria-hidden="true"></div>
+<div id="herald" aria-hidden="true"></div>
+<div id="panel"><span id="tip"></span><span id="keys"></span><span id="relics"></span></div>
+<div id="picks" hidden><div><h2 id="picks-title"></h2><p data-say="pickSays"></p><div id="choices"></div><p class="dim" data-say="pickKeys"></p></div></div>
+
+<div id="title" class="screen show"><div>
+  <p class="dim">FOUR LEGENDS</p>
+  <h1 data-say="title"></h1>
+  <p data-say="goal"></p>
+  <div class="row" id="legends"></div>
+  <p id="versus"></p>
+  <div class="row" id="levels"></div>
+  <p data-say="how"></p>
+  <button id="begin" class="plain" data-say="begin"></button>
+  <button id="resume" class="plain" data-say="resume" hidden></button>
+  <p><button id="daily" data-say="daily"></button> <span id="daily-says" class="dim"></span></p>
+  <p class="dim"><span data-say="keysTitle"></span> <button id="to-options" class="plain" data-say="optionsKey"></button></p>
+</div></div>
+
+<div id="paused" class="screen"><div>
+  <h1 data-say="paused"></h1>
+  <p><button id="go-on" class="plain" data-say="resumeKey"></button></p>
+  <p><button id="yield" class="plain" data-say="giveUp"></button></p>
+  <p><button id="to-options-too" class="plain" data-say="optionsKey"></button></p>
+  <p class="leave"><button id="leave" class="plain" data-say="leave"></button></p>
+</div></div>
+
+<div id="over" class="screen"><div>
+  <h1 id="over-title"></h1>
+  <p id="over-detail"></p>
+  <p id="over-best" class="key"></p>
+  <button id="again" class="plain" data-say="again"></button>
+</div></div>
+
+<div id="help" class="screen"><div>
+  <h1 data-say="controls"></h1>
+  <table>
+    <tr><td class="key" data-say="arrows"></td><td data-say="kMove"></td></tr>
+    <tr><td class="key" data-say="space"></td><td data-say="kThrow"></td></tr>
+    <tr><td class="key" data-say="kAimKeys"></td><td data-say="kAim"></td></tr>
+    <tr><td class="key" data-say="mouse"></td><td data-say="kMouse"></td></tr>
+    <tr><td class="key">Z</td><td data-say="kWait"></td></tr>
+    <tr><td class="key">I</td><td data-say="kInfo"></td></tr>
+    <tr><td class="key">Esc / P</td><td data-say="kPause"></td></tr>
+    <tr><td class="key">M</td><td data-say="kMute"></td></tr>
+    <tr><td class="key">O</td><td data-say="kOptions"></td></tr>
+  </table>
+  <p class="rule" data-say="rule1"></p>
+  <p class="rule" data-say="rule2"></p>
+  <p class="rule" data-say="rule3"></p>
+  <p class="dim" data-say="close"></p>
+</div></div>
+
+<script type="module">
+
+// =============================================================================
+// SETTINGS — change these.
+// NAME namespaces saved data. PALETTE is the desktop's theme, which Game Vibes hands the game
+// as it opens; the colours written here only stand in without one, so leave them and take
+// every colour in the game from PALETTE.
+// =============================================================================
+const NAME = 'four-legends-descent';
+const PALETTE = themed({
+  mode: 'dark',
+  background: '#1a1b26', foreground: '#a9b1d6', accent: '#7aa2f7', muted: '#414868',
+  red: '#f7768e', green: '#9ece6a', yellow: '#e0af68', blue: '#7aa2f7', magenta: '#ad8ee6', cyan: '#449dab', orange: '#eb927b',
+});
+const BEST_IS = 'higher';                 // 'lower' for times and move counts: then only a won round can set it
+const formatScore = value => Math.floor(value).toLocaleString(LANG);
+const KEY_REPEAT = false;                 // true: a held move key repeats, for cursors on boards and cards
+
+const ACTIONS = {
+  left: ['ArrowLeft', 'a'], right: ['ArrowRight', 'd'], up: ['ArrowUp', 'w'], down: ['ArrowDown', 's'],
+  action: ['Space', 'Enter'], pause: ['Escape', 'p'], leave: ['q'], mute: ['m'], help: ['/', '?'], options: ['o'],
+  wait: ['z', 'Period'], cancel: ['x', 'Backspace'], fine: ['ShiftLeft', 'ShiftRight'], info: ['i'], one: ['Digit1', 'Numpad1'], two: ['Digit2', 'Numpad2'], three: ['Digit3', 'Numpad3'], four: ['Digit4'],
+};
+const PAD = { 1: 'x', 2: 'h', 3: 'u', 8: '?' };      // what a gamepad's other buttons press
+
+// @include shared/kit.js
+// @include words.js
+// @include shared/words.js
+// @include shared/log.js
+// @include shared/base.js
+// @include shared/aid.js
+// @include rules.js
+// @include shared/effects.js
+// @include scene.js
+// @include play.js
+// @include shared/loop.js
+</script>
+</body>
+</html>

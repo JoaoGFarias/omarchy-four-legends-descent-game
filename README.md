@@ -22,6 +22,8 @@ It then appears in Game Vibes as **Four Legends: Descent**.
 - Shoves spoil a blow, and send enemies into walls, bumpers, fire and each other.
 - Choose one of three relics after each floor, from sixteen that combine.
 - Grendel waits on floor three, the Cyclops on six and Fafnir on nine. There are three difficulty levels.
+- The run of the day has the same floors for everyone, with a hero and a relic that change daily.
+- A move that would surely be your last is asked for twice.
 
 | Key | Action |
 | --- | --- |
@@ -30,15 +32,35 @@ It then appears in Game Vibes as **Four Legends: Descent**.
 | ← → while aiming | Turn; hold ↑ or Shift for fine aim, ↓ to cancel |
 | Mouse | Click throws, right click steps |
 | Z | Wait a turn |
+| T | The run of the day, on the title |
+| G | Give up, when paused |
+| I | Read out where things stand |
+| O | Options, when paused or on the title |
 | Esc / P | Pause |
 | M | Sound on or off |
 | ? | Help, from the title or pause screen |
+
+## For everyone
+
+- English, Portuguese, Spanish, French and German. It follows your system, or choose in the options. The translations were made by an AI and no native speaker has checked them yet, so corrections are welcome.
+- Playable by keyboard alone, with a gamepad, or with a mouse. The hall, the turns and the results are also there for screen readers, though this has been checked only by automated tests so far.
+- Options (O) for less movement and no glow. Less movement is the default if your system asks for it. Text colours are adjusted where a theme would make them hard to read.
+- If something goes wrong, the options have a log to look at or save. It stays on your computer, and leaves out file paths.
 
 ## Remove
 
 ```bash
 omarchy games vibes remove four-legends-descent
 ```
+
+## Working on it
+
+Change the parts in `src/`, then run `npm run build` to put them together into `index.html`. There is nothing to install.
+
+- `npm test` runs the unit tests and checks that `index.html` is up to date.
+- `npm run coverage` and `npm run mutation` hold the rules in `src/rules.js`, and what all these games share in `src/shared/kit.js`, to 100% coverage and a 100% mutation score.
+- All texts are in `src/words.js` and `src/shared/words.js`, one block for each language.
+- `npm run browser` plays the game in a headless browser.
 
 ## Notes
 

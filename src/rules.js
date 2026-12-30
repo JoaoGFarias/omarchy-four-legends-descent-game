@@ -1,0 +1,240 @@
+// The rules of Four Legends: Descent. No drawing in here, so all of it can be tested.
+// Everything works on g, the run. build.mjs puts this file into index.html without the word `export`.
+
+// ---- Rules: the floors ---------------------------------------------------------------------------
+export const W = 13, H = 9, DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+// Who waits on each floor: one of these packs.
+export const PACKS = [
+  [['draugr', 'draugr'], ['draugr', 'wolf']], [['draugr', 'draugr', 'wolf'], ['wolf', 'wolf', 'draugr'], ['archer', 'draugr']], [['grendel', 'draugr', 'wolf'], ['grendel', 'archer']],
+  [['shield', 'archer', 'draugr', 'draugr'], ['archer', 'archer', 'wolf'], ['shield', 'wolf', 'wolf', 'draugr']], [['wolf', 'wolf', 'wolf', 'archer', 'shield'], ['shield', 'shield', 'archer', 'draugr'], ['troll', 'wolf', 'draugr']], [['cyclops', 'archer', 'draugr', 'wolf'], ['cyclops', 'shield', 'wolf']],
+  [['shield', 'shield', 'archer', 'archer', 'wolf', 'draugr'], ['troll', 'archer', 'archer', 'wolf', 'wolf']], [['troll', 'troll', 'archer', 'shield', 'wolf', 'wolf'], ['troll', 'shield', 'shield', 'archer', 'archer', 'draugr']], [['fafnir', 'draugr'], ['fafnir', 'wolf']],
+];
+export const KIND = {
+  draugr: { hp: 2, steps: 1, hit: 1, worth: 50 },
+  wolf: { hp: 1, steps: 2, hit: 1, worth: 60 },
+  archer: { hp: 2, steps: 1, hit: 1, worth: 80 },
+  shield: { hp: 3, steps: 1, hit: 1, worth: 100 },
+  troll: { hp: 5, steps: 1, hit: 2, worth: 160 },
+  grendel: { hp: 7, steps: 2, hit: 2, worth: 500, boss: true },
+  cyclops: { hp: 9, steps: 1, hit: 2, worth: 900, boss: true },
+  fafnir: { hp: 14, steps: 0, hit: 2, worth: 1500, boss: true },
+};
+export const RELICS = ['draupnir', 'gungnir', 'mjolnir', 'belt', 'ravens', 'apple', 'awe', 'horn', 'grail', 'thunder', 'aegis', 'sleipnir', 'hermes', 'medusa', 'storm', 'ember'];
+export const HEROES = [
+  { weapon: 'axe', hp: 6, bounce: 4, bite: 1, shove: 0 },
+  { weapon: 'sword', hp: 5, bounce: 2, bite: 2, shove: 0 },
+  { weapon: 'shield', hp: 5, bounce: 7, bite: 1, shove: 0 },
+  { weapon: 'sword', hp: 8, bounce: 3, bite: 1, shove: 1 },
+];
+export let g;                             // the run: { floor, score, hp, max, relics, hero, axe, foes, tiles, ... }
+let nextId = 1;
+const between = (v, low, high) => Math.max(low, Math.min(high, v));
+export const me = () => HEROES[g.who];
+export const has = relic => g.relics.includes(relic);
+export const inside = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
+export const tileAt = (x, y) => inside(x, y) ? g.tiles[y * W + x] : 'wall';
+export const covers = (f, x, y) => f.kind === 'fafnir' ? Math.abs(x - f.x) <= 1 && y <= 1 : f.x === x && f.y === y;
+export const foeAt = (x, y) => g.foes.find(f => covers(f, x, y));
+export const isHero = (x, y) => g.hero.x === x && g.hero.y === y;
+export const open = (x, y) => tileAt(x, y) === 'floor';
+// Chance comes from the run's own seed, dealt anew for every floor and every choice of relics. So one seed is
+// always the same descent, whatever happens on the way down, and a saved run goes on as it would have.
+const deal = part => { g.dice = (Math.imul(g.seed + part * 7919, 48271) >>> 0) % 2147483646 + 1; };
+// Which of two measured lengths is shorter. In one place, so that the edge can be tested: in play two are never quite equal.
+export const under = (a, b) => a < b;
+const luck = () => { g.dice = g.dice * 48271 % 2147483647; return g.dice / 2147483647; };
+const n = k => Math.floor(luck() * k);
+
+export function newRun(who, level, seed) { const hearts = HEROES[who].hp + (level ? 0 : 3); g = { who, level, seed, daily: null, felled: null, floor: 0, score: 0, hp: hearts, max: hearts, relics: [], throws: 0, over: null, kills: 0, bestHit: 0 }; nextFloor(); }
+// The run of the day: the same for everyone, with a hero and a relic that change from day to day.
+export function newDaily(day) { const seed = day * 9973; newRun(day % HEROES.length, 1, seed); g.daily = day; g.floor = 0; nextId = 1; gain(RELICS[seed % RELICS.length]); nextFloor(); }
+export const dayOf = date => Math.round(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 864e5);
+export function nextFloor() {
+  g.floor++; g.hero = { x: 6, y: 7 }; g.axe = null; g.picks = null; g.guard = has('awe'); g.charged = false;
+  const boss = g.floor === 9;
+  deal(g.floor);
+  for (;;) {
+    g.tiles = Array(W * H).fill('floor');
+    const both = (x, y, kind) => { for (const c of [x, W - 1 - x]) if (under(1.5, Math.hypot(c - 6, y - 7)) && !(boss && y < 3 && Math.abs(c - 6) < 3)) g.tiles[y * W + c] = kind; };
+    for (let i = 0; i < 3; i++) both(1 + n(5), 1 + n(6), 'pillar');
+    for (let i = 0; i < 1 + n(2); i++) both(1 + n(5), 1 + n(6), 'bumper');
+    if (!boss) both(6, 2 + n(3), under(luck(), 0.6) ? 'bumper' : 'pillar');
+    for (let i = 0; i < 1 + Math.floor(g.floor / 3); i++) both(n(6), 1 + n(7), 'fire');
+    const seen = new Set(), queue = [[6, 7]];
+    while (queue.length) { const [x, y] = queue.pop(); for (const [dx, dy] of DIRS) { const key = `${x + dx},${y + dy}`; if (open(x + dx, y + dy) && !seen.has(key)) { seen.add(key); queue.push([x + dx, y + dy]); } } }
+    if (seen.size === g.tiles.filter(t => t === 'floor').length) break;
+  }
+  g.foes = [];
+  for (const kind of [...PACKS[g.floor - 1][n(PACKS[g.floor - 1].length)], ...(g.level === 2 ? [g.floor % 2 ? 'draugr' : 'archer'] : [])]) {
+    let x = 6, y = 0;
+    if (kind !== 'fafnir') do { x = n(W); y = n(6); } while (!open(x, y) || foeAt(x, y) || Math.abs(x - 6) + Math.abs(y - 7) < 5);
+    g.foes.push({ id: nextId++, kind, x, y, hp: KIND[kind].hp + (g.level === 2 && !KIND[kind].boss ? 1 : 0), plan: null, stun: has('horn') ? 2 : 0 });
+  }
+}
+
+// ---- Rules: the axe ------------------------------------------------------------------------------
+// Fly the axe without changing anything: where it goes, whom it hits, how hard, where it lands. The
+// aiming line and the throw both use this, so the line never lies. Every bounce makes it hit harder.
+export const REACH = 15, R = 0.13;
+export function flight(angle, bonus = 0) {
+  let x = g.hero.x, y = g.hero.y, dx = Math.cos(angle), dy = Math.sin(angle), power = me().bite + bonus, bounces = 0, left = false, caught = false;
+  const reach = REACH + (g.who === 2 ? 5 : 0) + (has('gungnir') ? 6 : 0), most = me().bounce + (has('gungnir') ? 2 : 0), s = 0.05, points = [{ x, y, d: 0, power }], hits = [], hp = new Map(g.foes.map(f => [f.id, f.hp])), rest = new Map();
+  let d = 0;
+  const bounce = (nx, ny) => { const k = Math.min(0, dx * nx + dy * ny); dx -= 2 * k * nx; dy -= 2 * k * ny; };
+  const turn = (kind, extra) => { bounces++; power += extra; points.push({ x, y, d, power, kind }); };
+  while (under(d, reach) && bounces <= most) {
+    d += s; x += dx * s; y += dy * s;
+    const home = Math.hypot(x - g.hero.x, y - g.hero.y);
+    if (under(0.6, home)) left = true;
+    else if (left && bounces && under(home, 0.42)) { caught = true; break; }
+    if (under(x, R - 0.5) || under(W - 0.5 - R, x)) { bounce(Math.sign(W / 2 - x), 0); x = between(x, R - 0.5, W - 0.5 - R); turn('wall', 1); }
+    if (under(y, R - 0.5) || under(H - 0.5 - R, y)) { bounce(0, Math.sign(H / 2 - y)); y = between(y, R - 0.5, H - 0.5 - R); turn('wall', 1); }
+    const cx = Math.round(x), cy = Math.round(y);
+    for (let ty = cy - 1; ty <= cy + 1; ty++) for (let tx = cx - 1; tx <= cx + 1; tx++) {
+      const kind = tileAt(tx, ty), ox = x - tx, oy = y - ty;
+      if (kind === 'bumper') { const far = Math.hypot(ox, oy), edge = 0.4 + R; if (under(far, edge)) { bounce(ox / far, oy / far); x = tx + ox / far * edge; y = ty + oy / far * edge; turn('bumper', has('thunder') ? 3 : 2); } }
+      if (kind === 'pillar') { const e = 0.45 + R; if (under(Math.abs(ox), e) && under(Math.abs(oy), e)) { if (under(Math.abs(oy), Math.abs(ox))) { bounce(Math.sign(ox), 0); x = tx + Math.sign(ox) * e; } else { bounce(0, Math.sign(oy)); y = ty + Math.sign(oy) * e; } turn('wall', 1); } }
+    }
+    for (const f of g.foes) {
+      if (hp.get(f.id) <= 0 || under(d - 0.4, rest.get(f.id) ?? -9)) continue;
+      const big = f.kind === 'fafnir', fy = big ? 0.1 : f.y, edge = (big ? 1.25 : f.kind === 'troll' || KIND[f.kind].boss ? 0.46 : 0.38) + R, ox = x - f.x, oy = y - fy, far = Math.hypot(ox, oy);
+      if (!under(far, edge)) continue;
+      const blocked = f.kind === 'shield' && power < 2 && !has('aegis'), dealt = blocked ? 0 : Math.min(power, hp.get(f.id));
+      hp.set(f.id, hp.get(f.id) - dealt); rest.set(f.id, d); hits.push({ id: f.id, dealt, left: hp.get(f.id), power, d, x: f.x, y: big ? 1 : f.y });
+      if (hp.get(f.id) > 0) { bounce(ox / far, oy / far); turn('foe', 1); } else power++;
+    }
+  }
+  points.push({ x, y, d, power });
+  if (has('ravens') && new Set(hits.filter(h => h.dealt).map(h => h.id)).size > 1) caught = true;
+  const far = i => Math.hypot(i % W - x, Math.floor(i / W) - y), free = [...g.tiles.keys()].filter(i => open(i % W, Math.floor(i / W)) && !g.foes.some(f => f.kind === 'fafnir' && covers(f, i % W, Math.floor(i / W))));
+  const land = free.sort((a, b) => far(a) - far(b))[0];
+  return { points, hits, caught, land: caught ? null : { x: land % W, y: Math.floor(land / W) }, length: d };
+}
+
+// ---- Rules: turns --------------------------------------------------------------------------------
+// Everything that happens is pushed onto the list `told`, for the drawing to act out.
+let told, felled;
+export function hurtFoe(f, dealt, power = 1) {
+  dealt = Math.min(dealt, f.hp); f.hp -= dealt; g.bestHit = Math.max(g.bestHit, power); told.push({ type: 'hurt', id: f.id, dealt, left: f.hp, power });
+  if (f.hp > 0 && power > 3 && has('medusa')) { f.stun = 2; f.plan = null; }
+  if (f.hp <= 0) { g.foes = g.foes.filter(o => o !== f); felled++; g.kills++; const points = KIND[f.kind].worth * power; g.score += points; told.push({ type: 'die', id: f.id, points, x: f.x, y: f.y, power, last: !g.foes.length }); }
+}
+export function hurtHero(dealt, by) {
+  if (g.guard) { g.guard = false; told.push({ type: 'ward' }); return; }
+  g.hp = Math.max(0, g.hp - dealt); told.push({ type: 'ouch', dealt, left: g.hp }); if (!g.hp) { g.over = 'lost'; g.felled = by; }
+}
+// Knock an enemy along: walls hurt it, bumpers fling it back, others are sent on, fire swallows it.
+export function slide(f, dx, dy, distance, chain = 0) {
+  if (f.kind === 'fafnir') return;
+  if (f.kind === 'troll' || KIND[f.kind].boss) distance = Math.min(distance, 1);
+  const path = [[f.x, f.y]], tell = () => { if (path.length > 1) told.push({ type: 'slide', id: f.id, path: path.splice(0, path.length, [f.x, f.y]) }); };
+  while (distance > 0) {
+    const x = f.x + dx, y = f.y + dy, kind = tileAt(x, y), other = foeAt(x, y);
+    if (kind === 'wall' || kind === 'pillar') { tell(); hurtFoe(f, 1 + chain, 1 + chain); return; }
+    if (kind === 'bumper') { tell(); told.push({ type: 'ping', x, y }); hurtFoe(f, 1 + chain, 1 + chain); if (f.hp <= 0 || ++chain > 4) return; dx = -dx; dy = -dy; distance = Math.max(distance, 2); continue; }
+    if (other) { tell(); hurtFoe(f, 1 + chain, 1 + chain); hurtFoe(other, 1 + chain, 1 + chain); if (other.hp > 0) slide(other, dx, dy, distance, chain + 1); return; }
+    if (isHero(x, y)) break;
+    f.x = x; f.y = y; path.push([x, y]); distance--;
+    if (kind === 'fire') { tell(); told.push({ type: 'burn', x, y });
+      if (KIND[f.kind].boss) { hurtFoe(f, 3, 2 + chain); if (f.hp > 0) { f.x -= dx; f.y -= dy; told.push({ type: 'slide', id: f.id, path: [[x, y], [f.x, f.y]] }); } return; }   // too big to swallow
+      hurtFoe(f, f.hp, 2 + chain); if (has('ember')) for (const o of [...g.foes]) if (Math.max(Math.abs(o.x - x), Math.abs(o.y - y)) <= 1) hurtFoe(o, 2, 2); return; }
+  }
+  tell();
+}
+// The squares a foe's prepared blow will land on, worked out from where it stands now.
+export function threat(f) {
+  const p = f.plan; if (!p) return [];
+  if (p.cells) return p.cells;
+  if (f.kind === 'troll' || f.kind === 'grendel') return [-1, 0, 1].flatMap(dy => [-1, 0, 1].map(dx => [f.x + dx, f.y + dy])).filter(([x, y]) => (x !== f.x || y !== f.y) && inside(x, y) && tileAt(x, y) !== 'pillar');
+  const cells = [], far = f.kind === 'archer' || f.kind === 'cyclops' ? 20 : f.kind === 'wolf' ? 2 : 1;
+  for (let k = 1; k <= far; k++) { const x = f.x + p.dx * k, y = f.y + p.dy * k, kind = tileAt(x, y); if (kind === 'wall' || kind === 'pillar' || kind === 'bumper') break; cells.push([x, y]); if (f.kind === 'archer' && (foeAt(x, y) || isHero(x, y))) break; }
+  return cells;
+}
+export function steps() {                          // walking distance to the hero, round everything but other foes
+  const far = new Map([[g.hero.y * W + g.hero.x, 0]]), queue = [[g.hero.x, g.hero.y]];
+  while (queue.length) { const [x, y] = queue.shift(), d = far.get(y * W + x); for (const [dx, dy] of DIRS) { const key = (y + dy) * W + x + dx; if (open(x + dx, y + dy) && !far.has(key)) { far.set(key, d + 1); queue.push([x + dx, y + dy]); } } }
+  return far;
+}
+export function prepare(f) {
+  const dx = g.hero.x - f.x, dy = g.hero.y - f.y, flat = dx === 0 || dy === 0;
+  if (f.kind === 'troll' || f.kind === 'grendel') return Math.max(Math.abs(dx), Math.abs(dy)) === 1 ? { slam: true } : null;
+  if (!flat) return null;
+  const plan = { dx: Math.sign(dx), dy: Math.sign(dy) }, seen = threat({ ...f, plan }).some(([x, y]) => isHero(x, y));
+  return seen ? plan : null;
+}
+export function foePhase() {
+  for (const f of [...g.foes]) {
+    if (!g.foes.includes(f) || g.over) continue;
+    if (f.stun) { f.stun--; continue; }
+    if (f.plan) {
+      const cells = threat(f), hitHero = cells.some(([x, y]) => isHero(x, y)); f.plan = null; told.push({ type: 'strike', id: f.id, cells, kind: f.kind });
+      if (hitHero) hurtHero(KIND[f.kind].hit, f.kind);
+      for (const o of [...g.foes]) if (cells.some(([x, y]) => covers(o, x, y))) hurtFoe(o, KIND[f.kind].hit, 2);
+      if (f.kind !== 'fafnir') continue;
+    }
+    if (f.kind === 'fafnir') { f.turn = (f.turn ?? 0) + 1; f.plan = f.turn % [2, 5, 99][g.level] === 0 ? null : dragonPlan(f); continue; }   // he draws breath now and then
+    f.plan = prepare(f);
+    for (let k = 0; k < KIND[f.kind].steps && !f.plan; k++) {
+      const far = steps(), rank = (x, y) => { const d = far.get(y * W + x) ?? 50; if (f.kind !== 'archer') return d; return (prepare({ ...f, x, y }) ? 0 : 6) + Math.abs(d - 4); };
+      const ways = DIRS.map(([dx, dy]) => [f.x + dx, f.y + dy]).filter(([x, y]) => open(x, y) && !foeAt(x, y) && !isHero(x, y)).sort((a, b) => rank(...a) - rank(...b));
+      if (!ways.length || rank(...ways[0]) > rank(f.x, f.y)) break;
+      const from = [f.x, f.y]; [f.x, f.y] = ways[0]; told.push({ type: 'slide', id: f.id, path: [from, ways[0]], walk: true }); f.plan = prepare(f);
+    }
+  }
+}
+export function dragonPlan(f) {
+  const cells = [], turn = f.turn % 4;
+  if (turn === 3 && g.foes.length < 2 + g.level) {
+    for (const x of [1, W - 2]) { const y = [2, 3, 1, 4].find(r => open(x, r) && !foeAt(x, r) && !isHero(x, r)); if (y !== undefined) { const kind = f.hp < 8 ? 'archer' : 'draugr', foe = { id: nextId++, kind, x, y, hp: KIND[kind].hp, plan: null, stun: 1 }; g.foes.push(foe); told.push({ type: 'rise', id: foe.id }); } }
+    return null;
+  }
+  if (turn === 2) { for (const y of [g.hero.y, g.hero.y + (g.hero.y > 5 ? -1 : 1)]) for (let x = 0; x < W; x++) if (y > 1 && tileAt(x, y) !== 'pillar') cells.push([x, y]); return { cells }; }
+  const lean = g.hero.x > 6 ? -1 : 1;                                             // two wide: there is always a side to step to
+  for (const x of [g.hero.x, g.hero.x + lean]) for (let y = 0; y < H; y++) if (!covers(f, x, y) && tileAt(x, y) !== 'pillar') cells.push([x, y]);
+  return { cells };
+}
+// What the hero can do. Each returns what happened, or null if it can't be done.
+export function act(order) {
+  told = []; felled = 0; let free = false;
+  if (g.over || g.picks) return null;
+  if (order.throw !== undefined) {
+    if (g.axe) return null;
+    g.throws++; const bonus = g.charged ? 1 : 0, twin = has('draupnir') && g.throws % 3 === 0, runs = [flight(order.throw, bonus)]; g.charged = false;
+    if (twin) runs.push(flight(order.throw + 0.35, bonus));
+    runs.forEach((f, n) => {
+      told.push({ type: 'throw', flight: f, twin: n > 0 });
+      const sparks = new Set();
+      for (const h of f.hits) { const foe = g.foes.find(o => o.id === h.id); if (foe) { if (h.dealt) hurtFoe(foe, h.dealt, h.power); else told.push({ type: 'clang', id: foe.id }); told.at(-1).d ??= h.d; if (h.dealt && has('storm')) sparks.add(h); } }
+      for (const h of sparks) { const near = g.foes.filter(o => o.id !== h.id && Math.max(Math.abs(o.x - h.x), Math.abs(o.y - h.y)) <= 2)[0]; if (near) { told.push({ type: 'arc', from: [h.x, h.y], to: [near.x, near.y] }); hurtFoe(near, 1, 2); } }
+    });
+    const main = runs[0]; g.axe = main.caught ? null : main.land; if (main.caught) { const gain = main.hits.some(h => h.dealt) ? 25 : 0; g.score += gain; if (has('mjolnir')) g.charged = true; told.push({ type: 'catch', gain }); } else told.push({ type: 'land', ...main.land });
+    pickUp(); if (main.caught && has('hermes') && main.hits.some(h => h.dealt)) free = true;
+  } else if (order.go) {
+    const [dx, dy] = order.go, x = g.hero.x + dx, y = g.hero.y + dy, foe = foeAt(x, y);
+    if (foe) { told.push({ type: 'shove', dx, dy }); if (foe.kind !== 'fafnir') foe.plan = null;   // a shove spoils its blow
+      hurtFoe(foe, 1 + me().shove + (has('belt') ? 1 : 0)); if (foe.hp > 0) slide(foe, dx, dy, 3 + 2 * me().shove + (has('belt') ? 2 : 0)); }
+    else { if (!open(x, y)) return null; told.push({ type: 'walk', from: [g.hero.x, g.hero.y], to: [x, y] }); g.hero = { x, y }; pickUp(); }
+  }
+  if (g.foes.length && !free && !(has('sleipnir') && felled > 1)) foePhase();
+  if (!g.foes.length && !g.over) {
+    g.score += 100 * g.floor * (g.level + 1); g.hp = Math.min(g.max, g.hp + 1 + (has('grail') ? 1 : 0));
+    if (g.floor === 9) { g.score += g.hp * 200; g.over = 'won'; } else { const bag = RELICS.filter(r => !has(r)); deal(g.floor + 50); g.picks = []; while (g.picks.length < 3 && bag.length) g.picks.push(bag.splice(n(bag.length), 1)[0]); }
+    told.push({ type: 'clear' });
+  }
+  return told;
+}
+export function pickUp() { if (g.axe && isHero(g.axe.x, g.axe.y)) { g.axe = null; told.push({ type: 'take' }); } }
+export function gain(relic) { g.relics.push(relic); if (relic === 'apple') { g.max += 2; g.hp = g.max; } }
+export function takeRelic(n) { const relic = g.picks?.[n]; if (!relic) return false; gain(relic); nextFloor(); return true; }
+// Whether an order would surely be the hero's last. Nothing in a turn is left to chance, so it is simply tried on a copy.
+export function fatal(order) {
+  const was = g, id = nextId;
+  g = structuredClone(g);
+  act(order);
+  const dead = g.over === 'lost';
+  g = was; nextId = id;
+  return dead;
+}
+// A saved run, or null if it isn't one worth going back to; and picking one up again.
+export const restore = s => s && HEROES[s.who] && Array.isArray(s.foes) && s.tiles?.length === W * H && s.hero && !s.over && s.foes.every(f => KIND[f.kind]) && s.relics?.every(r => RELICS.includes(r)) && s.seed >= 0 ? s : null;
+export function resume(run) { g = run; nextId = Math.max(0, ...g.foes.map(f => f.id)) + 1; }
