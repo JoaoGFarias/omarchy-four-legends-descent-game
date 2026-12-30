@@ -31,6 +31,7 @@ let nextId = 1;
 const between = (v, low, high) => Math.max(low, Math.min(high, v));
 export const me = () => HEROES[g.who];
 export const has = relic => g.relics.includes(relic);
+const SPOTS = Array.from({ length: W * H }, (_, i) => [i % W, Math.floor(i / W)]);
 export const inside = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
 export const tileAt = (x, y) => inside(x, y) ? g.tiles[y * W + x] : 'wall';
 export const covers = (f, x, y) => f.kind === 'fafnir' ? Math.abs(x - f.x) <= 1 && y <= 1 : f.x === x && f.y === y;
@@ -150,8 +151,8 @@ export function threat(f) {
   for (let k = 1; k <= far; k++) { const x = f.x + p.dx * k, y = f.y + p.dy * k, kind = tileAt(x, y); if (kind === 'wall' || kind === 'pillar' || kind === 'bumper') break; cells.push([x, y]); if (f.kind === 'archer' && (foeAt(x, y) || isHero(x, y))) break; }
   return cells;
 }
-export function steps() {                          // walking distance to the hero, round everything but other foes
-  const far = new Map([[g.hero.y * W + g.hero.x, 0]]), queue = [[g.hero.x, g.hero.y]];
+export function steps(to = [[g.hero.x, g.hero.y]]) {                          // walking distance to the hero, or to the nearest of some squares, round everything but other foes
+  const far = new Map(to.map(([x, y]) => [y * W + x, 0])), queue = [...to];
   while (queue.length) { const [x, y] = queue.shift(), d = far.get(y * W + x); for (const [dx, dy] of DIRS) { const key = (y + dy) * W + x + dx; if (open(x + dx, y + dy) && !far.has(key)) { far.set(key, d + 1); queue.push([x + dx, y + dy]); } } }
   return far;
 }
@@ -175,7 +176,8 @@ export function foePhase() {
     if (f.kind === 'fafnir') { f.turn = (f.turn ?? 0) + 1; f.plan = f.turn % [2, 5, 99][g.level] === 0 ? null : dragonPlan(f); continue; }   // he draws breath now and then
     f.plan = prepare(f);
     for (let k = 0; k < KIND[f.kind].steps && !f.plan; k++) {
-      const far = steps(), rank = (x, y) => { const d = far.get(y * W + x) ?? 50; if (f.kind !== 'archer') return d; return (prepare({ ...f, x, y }) ? 0 : 6) + Math.abs(d - 4); };
+      // An archer makes for the nearest square to shoot from, and the others for the hero.
+      const far = f.kind === 'archer' ? steps(SPOTS.filter(([x, y]) => open(x, y) && !foeAt(x, y) && prepare({ ...f, x, y }))) : steps(), rank = (x, y) => far.get(y * W + x) ?? 50;
       const ways = DIRS.map(([dx, dy]) => [f.x + dx, f.y + dy]).filter(([x, y]) => open(x, y) && !foeAt(x, y) && !isHero(x, y)).sort((a, b) => rank(...a) - rank(...b));
       if (!ways.length || rank(...ways[0]) > rank(f.x, f.y)) break;
       const from = [f.x, f.y]; [f.x, f.y] = ways[0]; told.push({ type: 'slide', id: f.id, path: [from, ways[0]], walk: true }); f.plan = prepare(f);

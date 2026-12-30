@@ -203,7 +203,7 @@ test('a foe shut in a corner paces up and down', () => {
   D.act({}); assert.deepEqual(spot(a), [0, 0]);
 });
 
-test('an archer keeps its distance and looks for a line', () => {
+test('an archer looks for a line, and stays where it has one', () => {
   const [a] = hall([FOE('archer', 5, 3)]);
   D.act({});
   assert.deepEqual([spot(a), a.plan], [[6, 3], { dx: 0, dy: 1 }]);
@@ -337,4 +337,17 @@ test('a boss knocked sideways into fire by another foe is burnt harder, and step
 test('a foe flung back by a bumper is seen to slide from there', () => {
   hall([FOE('draugr', 6, 6, { ...still, hp: 9 })], {}, { bumper: [[6, 3]] });
   assert.deepEqual(shove().filter(e => e.type === 'slide').map(e => e.path), [[[6, 6], [6, 5], [6, 4]], [[6, 4], [6, 5], [6, 6]]]);
+});
+test('an archer with no line walks to the nearest square that has one, rather than stand about', () => {
+  const [archer] = hall([FOE('archer', 6, 4)], { hero: { x: 5, y: 1 } });
+  D.act({});
+  assert.ok(archer.plan && archer.x === 5, `${archer.x},${archer.y}`);
+  const [far] = hall([FOE('archer', 2, 2)], { hero: { x: 10, y: 7 } }, { pillar: [[10, 2], [2, 7], [3, 7]] });
+  for (let k = 0; k < 9 && !far.plan; k++) D.act({});
+  assert.ok(far.plan, 'it gets there in the end, round what is in the way');
+});
+test('an archer who is walled in stays where it is', () => {
+  const [archer] = hall([FOE('archer', 0, 0)], { hero: { x: 6, y: 7 } }, { pillar: [[1, 0], [0, 1]] });
+  D.act({});
+  assert.deepEqual([archer.x, archer.y, archer.plan], [0, 0, null]);
 });

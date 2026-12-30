@@ -40,6 +40,8 @@ It then appears in Game Vibes as **Four Legends: Descent**.
 | M | Sound on or off |
 | ? | Help, from the title or pause screen |
 
+With a gamepad, the stick or the cross stands for the arrows. A aims and throws, B cancels, X waits a turn, Y reads out, the right bumper is for fine aim, Start pauses.
+
 ## For everyone
 
 - English, Portuguese, Spanish, French and German. It follows your system, or choose in the options. The translations were made by an AI and no native speaker has checked them yet, so corrections are welcome.
