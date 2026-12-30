@@ -83,7 +83,7 @@ function herald(text, seconds = 1.5) { tell(text); $('herald').textContent = tex
 function showPicks() {
   $('picks').hidden = !g.picks; if (!g.picks) return; picked = 0;
   $('picks-title').textContent = say('clear', { world: world() });
-  $('choices').replaceChildren(...g.picks.map((r, i) => { const b = document.createElement('button'), n = document.createElement('b'), t = document.createElement('span'); n.textContent = relicName(r); t.textContent = say(`r_${r}2`); b.append(n, t); b.onclick = () => { picked = i; choose = true; }; b.onpointerenter = () => { picked = i; }; return b; }));
+  $('choices').replaceChildren(...g.picks.map((r, i) => { const b = document.createElement('button'), n = document.createElement('b'), t = document.createElement('span'); n.textContent = relicName(r); t.textContent = say(`r_${r}2`); b.append(n, t); b.onclick = () => { picked = i; choose = true; }; b.onpointerenter = () => b.focus({ preventScroll: true }); b.onfocus = () => { picked = i; }; return b; }));
   tell(`${$('picks-title').textContent}. ${say('pickSays')}`); $('choices').firstChild.focus({ preventScroll: true });
 }
 let choose = false;
@@ -128,7 +128,8 @@ function update(dt) {
   if (scenes.length) { const s = scenes[0]; if (!s.at) s.start?.(); s.at += dt; s.run?.(Math.min(1, s.at / s.time)); if (s.at >= s.time) { s.end?.(); scenes.shift(); if (!scenes.length) showPicks(); } return; }
   if (g.over) { closing += dt; if (closing > 0.6) finish(); return; }
   if (g.picks) {
-    if (wasPressed('left') || wasPressed('up')) picked = (picked + g.picks.length - 1) % g.picks.length; else if (wasPressed('right') || wasPressed('down')) picked = (picked + 1) % g.picks.length;
+    // The highlight is the focus, so that Space, which presses the button in focus, takes the one that is lit.
+    const by = wasPressed('left') || wasPressed('up') ? g.picks.length - 1 : wasPressed('right') || wasPressed('down') ? 1 : 0; if (by) $('choices').children[(picked + by) % g.picks.length].focus({ preventScroll: true });
     const key = ['one', 'two', 'three'].findIndex(k => wasPressed(k)); if (key >= 0 && key < g.picks.length) { picked = key; choose = true; }
     [...$('choices').children].forEach((b, i) => b.classList.toggle('on', i === picked));
     if (choose || wasPressed('action')) { choose = false; sound(587, 0.3, 'triangle', 880, 0.15); takeRelic(picked); enter(); keep(); } return;
