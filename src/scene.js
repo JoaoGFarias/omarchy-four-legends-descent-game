@@ -21,7 +21,7 @@ function markPaint(c) {                      // a warning: bright edge, slanted 
   for (let k = -128; k < 128; k += 32) { c.beginPath(); c.moveTo(k, 128); c.lineTo(k + 128, 0); c.stroke(); } c.restore(); c.strokeStyle = loud; c.lineWidth = 9; c.strokeRect(9, 9, 110, 110);
 }
 let bolt;
-let G, M, hall, lavas = [], flames = [], bumps = new Map(), axes = [], dots, marks = [], embers, motes, stepRing;
+let G, M, hall, lavas = [], flames = [], bumps = new Map(), axes = [], dots, marks = [], embers, motes, stepRing, eyeRing;
 function materials() {
   const flat = geometry => geometry.rotateX(-Math.PI / 2);
   G = {
@@ -111,9 +111,13 @@ function build() {
   materials(); const cloud = (count, size, colors) => { const e = new THREE.BufferGeometry(); e.setAttribute('position', new THREE.BufferAttribute(count, 3)); if (colors) e.setAttribute('color', new THREE.BufferAttribute(colors, 3)); const p = new THREE.Points(e, new THREE.PointsMaterial({ size, vertexColors: !!colors, transparent: true })); p.frustumCulled = false; scene.add(p); return p; };
   embers = cloud(sparkAt, 0.11, sparkTint); const up = new Float32Array(120 * 3); for (let i = 0; i < 120; i++) up.set([(chance(i) - 0.5) * 18, chance(i + 200) * 4, (chance(i + 400) - 0.5) * 12], i * 3); motes = cloud(up, 0.05); motes.material.opacity = 0.6;
   buildGlow(0.5, 0.68); const row = (id, names, act) => $(id).replaceChildren(...names.map((name, n) => { const b = document.createElement('button'); b.textContent = name; b.onclick = () => act(n); return b; }));
-  row('legends', HEROES.map((h, n) => `${n + 1} ${say(`h${n}`)}`), chooseHero); row('levels', ['gentle', 'even', 'fierce'].map(l => say(l)), chooseLevel);
+  row('legends', HEROES.map((h, n) => `${n + 1} ${say(`h${n}`)}`), chooseHero); row('levels', ['gentle', 'even', 'fierce'].map(l => say(l)), chooseLevel); ['gentle', 'even', 'fierce'].forEach((l, n) => { $('levels').children[n].title = say(`${l}Says`); });
   bolt = put(scene, G.box, M.arc, 0, -5, 0, false); dots = new THREE.InstancedMesh(new THREE.SphereGeometry(0.06, 8, 6), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.95 }), 160); dots.frustumCulled = false; scene.add(dots);
   for (let i = 0; i < W * H; i++) { const m = put(scene, G.mark, M.mark, px(i % W), 0.02, pz(Math.floor(i / W)), false); m.visible = false; marks.push(m); }
   stepRing = put(scene, G.halo, glowing(mix(PALETTE.accent, DARK ? '#ffffff' : '#000000', 0.35)), 0, 0.03, 0, false);
+  eyeRing = put(scene, new THREE.RingGeometry(0.58, 0.68, 4, 1, Math.PI / 4).rotateX(-Math.PI / 2), glowing(mix(PALETTE.foreground, DARK ? '#ffffff' : '#000000', 0.6)), 0, 0.05, 0, false); eyeRing.visible = false;
+  $('spots').replaceChildren(...marks.map((_, i) => { const e = document.createElement('span'); e.textContent = placeOf(i % W, Math.floor(i / W)); return e; }));
 }
-function resized() { camera.clearViewOffset(); fitCamera(W + 1.5, H + 1.5, { tilt: 1.02, target: [0, 0, 0], margin: 0.94 }); const pad = Math.min(24, innerHeight * 0.03); camera.setViewOffset(innerWidth, innerHeight, 0, pad, innerWidth, innerHeight); fitPixels(); shadows(true); }
+function resized() { camera.clearViewOffset(); fitCamera(W + 1.5, H + 1.5, { tilt: 1.02, target: [0, 0, 0], margin: Math.min(0.94, 1 - 58 / innerHeight) }); const pad = Math.min(24, innerHeight * 0.03); camera.setViewOffset(innerWidth, innerHeight, 0, pad, innerWidth, innerHeight); fitPixels(); shadows(true);
+  [...$('spots').children].forEach((e, i) => { const p = spot(i % W, Math.floor(i / W), 0.05).add({ x: -0.45, y: 0, z: -0.45 }).project(camera); e.style.left = `${((p.x + 1) / 2 * innerWidth).toFixed(1)}px`; e.style.top = `${((1 - p.y) / 2 * innerHeight).toFixed(1)}px`; });
+}

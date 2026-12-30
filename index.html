@@ -19,11 +19,12 @@
   .dim { color: color-mix(in srgb, var(--foreground) 55%, var(--background)); }
   #hud { align-items: center; gap: 12px; }
   #hud > span, #panel > span { padding: 4px 10px; border-radius: 8px; background: color-mix(in srgb, var(--background) 82%, transparent); } #hud .dim { color: var(--foreground); }
-  #hud, #tags, #herald, #panel, #picks { visibility: hidden; }
-  .playing #hud, .playing #tags, .playing #herald, .playing #panel, .playing #picks { visibility: visible; }
-  #hearts { display: flex; gap: 4px; } #hearts i { width: 15px; height: 18px; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); background: color-mix(in srgb, var(--foreground) 25%, var(--background)); } #hearts i.full { background: var(--red); }
+  #hud, #spots, #tags, #herald, #panel, #picks { visibility: hidden; }
+  .playing #hud, .playing #spots, .playing #tags, .playing #herald, .playing #panel, .playing #picks { visibility: visible; }
+  #hearts { display: flex; gap: 4px; } #hearts i { width: 15px; height: 18px; clip-path: polygon(evenodd, 50% 6%, 94% 50%, 50% 94%, 6% 50%, 50% 6%, 50% 24%, 76% 50%, 50% 76%, 24% 50%, 50% 24%); background: var(--soft); } #hearts i.full { clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); background: var(--red-text); }   /* a lost heart is only an outline */
   #floor { margin-right: auto; }
   #tags { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
+  #spots { position: fixed; inset: 0; overflow: hidden; pointer-events: none; font-size: 11px; line-height: 1; color: var(--text); text-shadow: 0 0 3px var(--background), 0 0 3px var(--background), 0 0 2px var(--background); } #spots span { position: absolute; }
   .tag { position: absolute; left: 0; top: 0; padding: 1px 6px; border-radius: 6px; font-size: 15px; line-height: 19px; white-space: nowrap; background: color-mix(in srgb, var(--background) 88%, transparent); border: 1px solid color-mix(in srgb, var(--foreground) 40%, transparent); }
   .tag svg { width: 13px; height: 13px; margin-right: 4px; vertical-align: -2px; fill: currentColor; }
   .tag.angry { border-color: var(--red); color: var(--red-text); } .tag.hit { background: var(--yellow); color: var(--background); border-color: var(--yellow); }
@@ -36,10 +37,15 @@
   #picks { position: fixed; inset: 0; display: grid; place-items: center; text-align: center; background: color-mix(in srgb, var(--background) 45%, transparent); }
   #picks > div { padding: 26px 34px; border-radius: 14px; background: color-mix(in srgb, var(--background) 94%, transparent); border: 1px solid color-mix(in srgb, var(--foreground) 14%, transparent); }
   #picks h2 { margin: 0 0 6px; font-size: 32px; color: var(--bright); } #picks p { margin: 6px 0; font-size: 17px; } #choices { display: flex; gap: 14px; margin: 18px 0; }
-  #choices button { width: 230px; padding: 18px 16px; display: flex; flex-direction: column; gap: 10px; } #choices b { font-size: 20px; color: var(--yellow-text); } #choices span { font-size: 16px; line-height: 1.4; } #choices button.on { border-color: var(--accent); outline: 2px solid var(--accent); }
+  #choices button { flex: 0 1 230px; min-width: 0; overflow-wrap: break-word; padding: 18px 16px; display: flex; flex-direction: column; gap: 10px; } #choices b { font-size: 20px; color: var(--yellow-text); } #choices span { font-size: 16px; line-height: 1.4; } #choices button.on { border-color: var(--accent); outline: 2px solid var(--accent); }
   button { font: inherit; font-size: 17px; padding: 10px 16px; border-radius: 10px; cursor: pointer; color: var(--foreground); background: color-mix(in srgb, var(--foreground) 10%, var(--background)); border: 1px solid color-mix(in srgb, var(--foreground) 30%, transparent); }
   .row { display: flex; gap: 10px; justify-content: center; margin: 14px 0; } .row .on { border-color: var(--accent); outline: 2px solid var(--accent); }
   [hidden] { display: none !important; }
+  @media (max-height: 420px) {
+    #hud { inset: 6px 10px auto 10px; font-size: 13px; gap: 6px; } #hud > span { padding: 3px 8px; } #hearts i { width: 11px; height: 14px; } #panel { inset: auto 10px 5px 10px; font-size: 12px; gap: 6px; } #panel > span { padding: 3px 8px; } #herald { font-size: 17px; padding: 6px 16px; } #spots { font-size: 9px; } .tag { font-size: 12px; line-height: 14px; }
+    #picks > div { padding: 10px 14px; max-width: 97vw; box-sizing: border-box; } #picks h2 { font-size: 20px; margin: 0; } #picks p { margin: 3px 0; font-size: 13px; } #choices { gap: 8px; margin: 8px 0; } #choices button { padding: 8px; gap: 4px; } #choices b { font-size: 15px; } #choices span { font-size: 13px; line-height: 1.3; }
+  }
+  #choices span:lang(zh) { word-break: normal; }
   #help table { margin: 12px auto; border-spacing: 20px 6px; font-size: 18px; text-align: left; }
   #over-detail { white-space: pre-line; line-height: 1.5; }
 </style>
@@ -51,13 +57,14 @@
 <body>
 <div id="hud"><span id="hearts"></span><span id="floor"></span><span id="score">0</span><span class="dim"><span data-say="best"></span> <span id="best">—</span></span></div>
 
+<div id="spots" aria-hidden="true" hidden></div>
 <div id="tags" aria-hidden="true"></div>
 <div id="herald" aria-hidden="true"></div>
 <div id="panel"><span id="tip"></span><span id="keys"></span><span id="relics"></span></div>
-<div id="picks" hidden><div><h2 id="picks-title"></h2><p data-say="pickSays"></p><div id="choices"></div><p class="dim" data-say="pickKeys"></p></div></div>
+<div id="picks" hidden><div role="dialog" aria-modal="true" aria-labelledby="picks-title" aria-describedby="picks-says"><h2 id="picks-title"></h2><p id="picks-says" data-say="pickSays"></p><div id="choices"></div><p class="dim" data-say="pickKeys"></p></div></div>
 
 <div id="title" class="screen show"><div>
-  <p class="dim">FOUR LEGENDS</p>
+  <p class="dim" data-say="series"></p>
   <h1 data-say="title"></h1>
   <p data-say="goal"></p>
   <div class="row" id="legends"></div>
@@ -93,6 +100,8 @@
     <tr><td class="key" data-say="kAimKeys"></td><td data-say="kAim"></td></tr>
     <tr><td class="key" data-say="mouse"></td><td data-say="kMouse"></td></tr>
     <tr><td class="key">Z</td><td data-say="kWait"></td></tr>
+    <tr><td class="key">L</td><td data-say="kLook"></td></tr>
+    <tr><td class="key">K</td><td data-say="kFoe"></td></tr>
     <tr><td class="key">I</td><td data-say="kInfo"></td></tr>
     <tr><td class="key">Esc / P</td><td data-say="kPause"></td></tr>
     <tr><td class="key">M</td><td data-say="kMute"></td></tr>
@@ -125,13 +134,14 @@ const KEY_REPEAT = false;                 // true: a held move key repeats, for 
 const ACTIONS = {
   left: ['ArrowLeft', 'a'], right: ['ArrowRight', 'd'], up: ['ArrowUp', 'w'], down: ['ArrowDown', 's'],
   action: ['Space', 'Enter'], pause: ['Escape', 'p'], leave: ['q'], mute: ['m'], help: ['/', '?'], options: ['o'],
-  wait: ['z', 'Period'], cancel: ['x', 'Backspace'], fine: ['ShiftLeft', 'ShiftRight'], info: ['i'], one: ['Digit1', 'Numpad1'], two: ['Digit2', 'Numpad2'], three: ['Digit3', 'Numpad3'], four: ['Digit4'],
+  wait: ['z', 'Period'], cancel: ['x', 'Backspace'], fine: ['ShiftLeft', 'ShiftRight'], info: ['i'], look: ['l'], foe: ['k'], one: ['Digit1', 'Numpad1'], two: ['Digit2', 'Numpad2'], three: ['Digit3', 'Numpad3'], four: ['Digit4'],
 };
-const PAD = { 1: 'x', 2: 'z', 3: 'i', 5: 'ShiftLeft', 8: '?' };      // what a gamepad's other buttons press
+const PAD = { 1: 'x', 2: 'z', 3: 'i', 5: 'ShiftLeft', 7: 'k', 8: '?', 10: 'l' };      // what a gamepad's other buttons press
 
 // ---- Kit: what every game shares and can be tested without a page ----------------------------------
 // Languages. words: { en: { key: 'text with {gaps}' or { one, other } }, ... }. English has every key; a
-// language that lacks one falls back to it. wanted: the languages the player prefers, best first.
+// language that lacks one falls back to it. wanted: the languages the player prefers, best first. The country is
+// left out, so zh-TW and zh-HK get Simplified Chinese: easier for their readers than English.
 function pickLanguage(words, wanted) {
   for (const tag of wanted) {
     const short = tag.toLowerCase().split('-')[0];
@@ -146,6 +156,11 @@ function speaker(words, lang) {
     return text.replace(/\{(\w+)\}/g, (gap, name) => typeof gaps[name] === 'number' ? number.format(gaps[name]) : gaps[name] ?? gap);
   };
 }
+
+// Pieces put together the way the language does it, leaving out the empty ones. listed: with commas. sentences:
+// each with a full stop, unless it ends in a mark of its own. Chinese has marks as wide as a letter, and no spaces.
+const listed = (parts, lang) => parts.filter(Boolean).join(lang === 'zh' ? '，' : ', ');
+const sentences = (lines, lang) => lines.filter(Boolean).map(line => /[.!?:。！？：…]$/.test(line) ? line : `${line}${lang === 'zh' ? '。' : '.'}`).join(lang === 'zh' ? '' : ' ');
 
 // Colours are '#rrggbb'. contrast: 1 for the same, 21 for black on white. readable: the colour itself, or as
 // near to it as can be read on the ground it stands on. blend: k of the way from a to b.
@@ -184,14 +199,14 @@ function pacer() {
 }
 
 // Gathers lines for a screen reader and hands them over together, so that none cuts off the one before.
-function caller(wait) {
+function caller(wait, lang) {
   let lines = [], since = 0, last;
   return {
     say(text) { if (text && lines.at(-1) !== text) lines.push(text); },
     next(dt) {
       since += dt;
       if (!lines.length || since < wait) return null;
-      const text = lines.map(line => /[.!?:]$/.test(line) ? line : `${line}.`).join(' ');
+      const text = sentences(lines, lang);
       lines = []; since = 0;
       return last = text === last ? `${text}\u00a0` : text;      // the same words twice would not be read again
     },
@@ -212,6 +227,17 @@ function padKeys(pads, map) {
   }
   return keys;
 }
+
+// Which button a push of the stick goes to, on a screen of them. spots: their middles, in reading order; at: the one
+// chosen now, or -1. Left and right go through all of them; up and down to the nearest in the next row. Both go round.
+function toward(spots, at, way) {
+  if (at < 0) return 0;
+  if (way === 'ArrowRight') return (at + 1) % spots.length;
+  if (way === 'ArrowLeft') return (at + spots.length - 1) % spots.length;
+  const here = spots[at], rows = spots.map(({ y }) => Math.round((y - here.y) / (way === 'ArrowDown' ? 10 : -10)));     // less than half a row apart is the same row
+  const far = i => (rows[i] > 0 ? rows[i] : rows[i] + 1000) * 10000 + Math.abs(spots[i].x - here.x);
+  return spots.reduce((best, _, i) => far(i) < far(best) ? i : best, at);
+}
 // Every word the game shows, by language.
 const WORDS = {
   en: {
@@ -221,10 +247,10 @@ const WORDS = {
     hearts: { one: '{n} heart left', other: '{n} hearts left' }, clear: '{world} is clear', pickSays: 'You heal a little. Choose a relic to carry down.', pickKeys: '← → and Space, 1 to 3, or click', won: 'FAFNIR IS SLAIN',
     lost: 'THE SAGA ENDS', endWon: '{score} points · all nine floors', endLost: '{score} points · {world}, floor {n}', felled: 'Felled by: {who}', tally: 'Enemies felled: {n} · Best hit ×{k}',
     fatal: 'That would be your last move. Again to do it anyway', catches: 'You will catch it', damage: '{n} damage', nothing: 'Hits nothing', blocks: 'blocks', caught: 'CAUGHT', blocked: 'BLOCKED', warded: 'WARDED',
-    keysAim: '← → turn · hold ↑ for fine aim · Space throws · ↓ cancels', keysMouse: 'Click throws, or steps when it is away · right click steps', keysMove: 'Arrows move and shove · Space aims · Z waits', fetch_axe: 'Fetch your axe',
+    keysAim: '← → turn · hold ↑ for fine aim · Space throws · ↓ cancels', keysMouse: 'Click throws, or steps when it is away · right click steps', keysMove: 'Arrows move and shove · Space aims · Z waits · L looks', fetch_axe: 'Fetch your axe',
     fetch_sword: 'Fetch your sword', fetch_shield: 'Fetch your shield', hold_axe: 'Axe in hand', hold_sword: 'Sword in hand', hold_shield: 'Shield in hand', kMove: 'Move, or shove the enemy in the way', kThrow: 'Aim, then throw',
     kAimKeys: '← → while aiming', kAim: 'Turn; hold ↑ or Shift for fine aim, ↓ to cancel', kMouse: 'Click throws, right click steps', kWait: 'Wait a turn',
-    rule1: 'Red squares are struck after your next move. Step off, or shove someone else on.', rule2: 'Shoves spoil a blow, and send enemies into walls, bumpers, fire and each other.',
+    rule1: 'Striped squares are struck after your next move. Step off, or shove someone else on.', rule2: 'Shoves spoil a blow, and send enemies into walls, bumpers, fire and each other.',
     rule3: 'Catch your weapon on its way back, or walk over it to pick it up.', k_draugr: 'Draugr', k_wolf: 'Wolf', k_archer: 'Bone archer', k_shield: 'Shield-bearer', k_troll: 'Troll', k_grendel: 'Grendel', k_cyclops: 'Cyclops',
     k_fafnir: 'Fafnir', h0: 'Sigurd', h1: 'King Arthur', h2: 'Perseus', h3: 'Beowulf', h0says: 'A balanced axe: 4 bounces, 6 hearts', h1says: 'Excalibur always hits for 1 more, but bounces only twice. 5 hearts',
     h2says: 'A mirror shield that bounces 7 times and flies further. 5 hearts', h3says: 'Shoves hit for 1 more and send enemies further. 8 hearts', r_draupnir: 'Draupnir', r_draupnir2: 'Every third throw sends a second one',
@@ -235,8 +261,13 @@ const WORDS = {
     r_sleipnir2: 'Fell two in one turn and enemies lose theirs', r_hermes: 'Sandals of Hermes', r_hermes2: 'Catching your weapon after a hit costs no turn', r_medusa: 'Medusa’s gaze',
     r_medusa2: 'Hits of 4 or more turn the enemy to stone for 2 turns', r_storm: 'Storm of Thor', r_storm2: 'Every hit sparks 1 damage to another enemy within two squares', r_ember: 'Embers of Muspel',
     r_ember2: 'Enemies who fall in fire burst, hurting all beside it for 2', hall: 'The hall', you: 'You', weaponHere: 'your weapon', t_floor: 'floor', t_pillar: 'pillar', t_bumper: 'bumper', t_fire: 'fire',
-    struckNext: 'about to be struck', health: '{who}, {n} left', falls: 'Fallen: {list}', hurtYou: 'You are hit.', danger: 'You stand where a blow is about to land.', where: '{what}: {way}', up: '{n} up', down: '{n} down',
-    left: '{n} left', right: '{n} right', hitsList: 'Hits {list}', aimsAt: 'Aiming',
+    struckNext: 'about to be struck', health: '{who}, {n} left', falls: 'Fallen: {list}', hurtYou: 'You are hit.', where: '{what}: {way}', up: '{n} up', down: '{n} down',
+    left: '{n} left', right: '{n} right', hitsList: 'Hits {list}',
+    series: 'FOUR LEGENDS', w1: 'Midgard', w2: 'Alfheim', w3: 'Vanaheim', w4: 'Jotunheim', w5: 'Nidavellir', w6: 'Svartalfheim', w7: 'Niflheim', w8: 'Helheim', w9: 'Muspelheim', gentleSays: 'Three more hearts',
+    evenSays: 'The usual hearts and enemies', fierceSays: 'One more enemy on each floor, and most are tougher', nowHurt: 'Hurt: {list}', risen: 'Risen: {list}', nearest: 'Nearest: {who}',
+    dangerAt: 'A blow is about to land on you at {at}: {list}', safeAt: 'Safe beside you: {list}', noSafe: 'No safe square beside you', inWay: 'In the way: {what}', t_wall: 'wall', hitFor: '{who} for {n}',
+    hitNot: '{who}, blocked', landsAt: 'Lands at {at}', keysLook: 'Arrows look around, no turn spent · K next enemy · Space aims there · L back', kLook: 'Look around, with the name of each square. Costs no turn',
+    kFoe: 'Look at the next enemy, nearest first',
   },
   pt: {
     title: 'DESCIDA', goal: 'Nove andares até Fafnir. Cada ricochete faz sua arma bater mais forte.', how: 'Setas movem e empurram · {Space} mira, depois lança · ou aponte e clique',
@@ -245,10 +276,10 @@ const WORDS = {
     hearts: { one: '{n} coração restante', other: '{n} corações restantes' }, clear: '{world}: caminho livre', pickSays: 'Você se cura um pouco. Escolha uma relíquia para levar.', pickKeys: '← → e Espaço, 1 a 3, ou clique',
     won: 'FAFNIR FOI VENCIDO', lost: 'A SAGA TERMINA', endWon: '{score} pontos · todos os nove andares', endLost: '{score} pontos · {world}, andar {n}', felled: 'Golpe final: {who}', tally: 'Inimigos vencidos: {n} · Melhor golpe ×{k}',
     fatal: 'Seria seu último movimento. Repita para fazer mesmo assim', catches: 'Você vai apanhá-la', damage: '{n} de dano', nothing: 'Não acerta nada', blocks: 'bloqueia', caught: 'APANHADA', blocked: 'BLOQUEADO',
-    warded: 'PROTEGIDO', keysAim: '← → giram · segure ↑ para mira fina · Espaço lança · ↓ cancela', keysMouse: 'Clique lança, ou anda sem a arma · botão direito anda', keysMove: 'Setas movem e empurram · Espaço mira · Z espera',
+    warded: 'PROTEGIDO', keysAim: '← → giram · segure ↑ para mira fina · Espaço lança · ↓ cancela', keysMouse: 'Clique lança, ou anda sem a arma · botão direito anda', keysMove: 'Setas movem e empurram · Espaço mira · Z espera · L olha',
     fetch_axe: 'Busque seu machado', fetch_sword: 'Busque sua espada', fetch_shield: 'Busque seu escudo', hold_axe: 'Machado na mão', hold_sword: 'Espada na mão', hold_shield: 'Escudo na mão',
     kMove: 'Mover, ou empurrar o inimigo no caminho', kThrow: 'Mirar, depois lançar', kAimKeys: '← → ao mirar', kAim: 'Girar; segure ↑ ou Shift para mira fina, ↓ cancela', kMouse: 'Clique lança, botão direito anda',
-    kWait: 'Esperar um turno', rule1: 'As casas vermelhas são golpeadas após seu próximo movimento. Saia, ou empurre alguém para lá.', rule2: 'Empurrões estragam um golpe e jogam inimigos em paredes, molas, fogo e uns nos outros.',
+    kWait: 'Esperar um turno', rule1: 'As casas listradas são golpeadas após seu próximo movimento. Saia, ou empurre alguém para lá.', rule2: 'Empurrões estragam um golpe e jogam inimigos em paredes, molas, fogo e uns nos outros.',
     rule3: 'Apanhe sua arma na volta, ou passe por cima para pegá-la.', k_draugr: 'Draugr', k_wolf: 'Lobo', k_archer: 'Arqueiro de ossos', k_shield: 'Escudeiro', k_troll: 'Troll', k_grendel: 'Grendel', k_cyclops: 'Ciclope',
     k_fafnir: 'Fafnir', h0: 'Sigurd', h1: 'Rei Arthur', h2: 'Perseu', h3: 'Beowulf', h0says: 'Um machado equilibrado: 4 ricochetes, 6 corações', h1says: 'Excalibur sempre acerta com 1 a mais, mas só ricocheteia duas vezes. 5 corações',
     h2says: 'Um escudo espelhado que ricocheteia 7 vezes e voa mais longe. 5 corações', h3says: 'Empurrões acertam com 1 a mais e jogam os inimigos mais longe. 8 corações', r_draupnir: 'Draupnir',
@@ -260,7 +291,12 @@ const WORDS = {
     r_hermes: 'Sandálias de Hermes', r_hermes2: 'Apanhar sua arma após um acerto não gasta turno', r_medusa: 'Olhar da Medusa', r_medusa2: 'Golpes de 4 ou mais petrificam o inimigo por 2 turnos', r_storm: 'Tempestade de Thor',
     r_storm2: 'Cada acerto causa 1 de dano a outro inimigo a até duas casas', r_ember: 'Brasas de Muspel', r_ember2: 'Inimigos que caem no fogo explodem e ferem em 2 quem está ao lado', hall: 'O salão', you: 'Você',
     weaponHere: 'sua arma', t_floor: 'chão', t_pillar: 'pilar', t_bumper: 'mola', t_fire: 'fogo', struckNext: 'prestes a ser golpeada', health: '{who}, resta {n}', falls: 'Caíram: {list}', hurtYou: 'Você foi atingido.',
-    danger: 'Você está onde um golpe vai cair.', where: '{what}: {way}', up: '{n} acima', down: '{n} abaixo', left: '{n} à esquerda', right: '{n} à direita', hitsList: 'Acerta {list}', aimsAt: 'Mirando',
+    where: '{what}: {way}', up: '{n} acima', down: '{n} abaixo', left: '{n} à esquerda', right: '{n} à direita', hitsList: 'Acerta {list}',
+    series: 'QUATRO LENDAS', w1: 'Midgard', w2: 'Alfheim', w3: 'Vanaheim', w4: 'Jotunheim', w5: 'Nidavellir', w6: 'Svartalfheim', w7: 'Niflheim', w8: 'Helheim', w9: 'Muspelheim', gentleSays: 'Três corações a mais',
+    evenSays: 'Os corações e inimigos de sempre', fierceSays: 'Um inimigo a mais em cada andar, e quase todos mais fortes', nowHurt: 'Feridos: {list}', risen: 'Surgiram: {list}', nearest: 'Mais perto: {who}',
+    dangerAt: 'Um golpe vai cair sobre você em {at}: {list}', safeAt: 'Seguro ao seu lado: {list}', noSafe: 'Nenhuma casa segura ao seu lado', inWay: 'No caminho: {what}', t_wall: 'parede', hitFor: '{who} com {n}',
+    hitNot: '{who}, bloqueado', landsAt: 'Cai em {at}', keysLook: 'Setas olham em volta, sem gastar turno · K próximo inimigo · Espaço mira lá · L volta', kLook: 'Olhar em volta, com o nome de cada casa. Não gasta turno',
+    kFoe: 'Olhar o próximo inimigo, do mais perto ao mais longe',
   },
   es: {
     title: 'DESCENSO', goal: 'Nueve pisos hasta Fafnir. Cada rebote hace que tu arma pegue más fuerte.', how: 'Las flechas mueven y empujan · {Space} apunta y luego lanza · o señala y haz clic',
@@ -269,10 +305,10 @@ const WORDS = {
     hearts: { one: 'Queda {n} corazón', other: 'Quedan {n} corazones' }, clear: '{world}: camino libre', pickSays: 'Te curas un poco. Elige una reliquia para llevar.', pickKeys: '← → y Espacio, 1 a 3, o haz clic',
     won: 'FAFNIR HA CAÍDO', lost: 'LA SAGA TERMINA', endWon: '{score} puntos · los nueve pisos', endLost: '{score} puntos · {world}, piso {n}', felled: 'Golpe final: {who}', tally: 'Enemigos vencidos: {n} · Mejor golpe ×{k}',
     fatal: 'Sería tu último movimiento. Repite para hacerlo igualmente', catches: 'La atraparás', damage: '{n} de daño', nothing: 'No da a nadie', blocks: 'bloquea', caught: 'ATRAPADA', blocked: 'BLOQUEADO', warded: 'PROTEGIDO',
-    keysAim: '← → giran · mantén ↑ para afinar · Espacio lanza · ↓ cancela', keysMouse: 'Un clic lanza, o camina sin el arma · clic derecho camina', keysMove: 'Las flechas mueven y empujan · Espacio apunta · Z espera',
+    keysAim: '← → giran · mantén ↑ para afinar · Espacio lanza · ↓ cancela', keysMouse: 'Un clic lanza, o camina sin el arma · clic derecho camina', keysMove: 'Las flechas mueven y empujan · Espacio apunta · Z espera · L mira',
     fetch_axe: 'Recoge tu hacha', fetch_sword: 'Recoge tu espada', fetch_shield: 'Recoge tu escudo', hold_axe: 'Hacha en mano', hold_sword: 'Espada en mano', hold_shield: 'Escudo en mano',
     kMove: 'Moverse, o empujar al enemigo que estorba', kThrow: 'Apuntar y luego lanzar', kAimKeys: '← → al apuntar', kAim: 'Girar; mantén ↑ o Mayús para afinar, ↓ cancela', kMouse: 'Un clic lanza, clic derecho camina',
-    kWait: 'Esperar un turno', rule1: 'Las casillas rojas reciben el golpe tras tu próximo movimiento. Apártate, o empuja a otro allí.', rule2: 'Los empujones frustran un golpe y lanzan enemigos contra muros, topes, fuego y entre sí.',
+    kWait: 'Esperar un turno', rule1: 'Las casillas rayadas reciben el golpe tras tu próximo movimiento. Apártate, o empuja a otro allí.', rule2: 'Los empujones frustran un golpe y lanzan enemigos contra muros, topes, fuego y entre sí.',
     rule3: 'Atrapa tu arma cuando vuelve, o pasa por encima para recogerla.', k_draugr: 'Draugr', k_wolf: 'Lobo', k_archer: 'Arquero de hueso', k_shield: 'Escudero', k_troll: 'Trol', k_grendel: 'Grendel', k_cyclops: 'Cíclope',
     k_fafnir: 'Fafnir', h0: 'Sigurd', h1: 'Rey Arturo', h2: 'Perseo', h3: 'Beowulf', h0says: 'Un hacha equilibrada: 4 rebotes, 6 corazones', h1says: 'Excalibur siempre pega 1 más, pero solo rebota dos veces. 5 corazones',
     h2says: 'Un escudo espejo que rebota 7 veces y vuela más lejos. 5 corazones', h3says: 'Los empujones pegan 1 más y lanzan más lejos. 8 corazones', r_draupnir: 'Draupnir', r_draupnir2: 'Cada tercer lanzamiento envía otro más',
@@ -283,8 +319,13 @@ const WORDS = {
     r_sleipnir2: 'Vence a dos en un turno y los enemigos pierden el suyo', r_hermes: 'Sandalias de Hermes', r_hermes2: 'Atrapar tu arma tras un golpe no gasta turno', r_medusa: 'Mirada de Medusa',
     r_medusa2: 'Los golpes de 4 o más petrifican al enemigo 2 turnos', r_storm: 'Tormenta de Thor', r_storm2: 'Cada golpe hace 1 de daño a otro enemigo a dos casillas o menos', r_ember: 'Brasas de Muspel',
     r_ember2: 'Los enemigos que caen al fuego estallan y hacen 2 a quien esté al lado', hall: 'La sala', you: 'Tú', weaponHere: 'tu arma', t_floor: 'suelo', t_pillar: 'pilar', t_bumper: 'tope', t_fire: 'fuego',
-    struckNext: 'a punto de recibir un golpe', health: '{who}, queda {n}', falls: 'Han caído: {list}', hurtYou: 'Te han dado.', danger: 'Estás donde va a caer un golpe.', where: '{what}: {way}', up: '{n} arriba', down: '{n} abajo',
-    left: '{n} a la izquierda', right: '{n} a la derecha', hitsList: 'Da a {list}', aimsAt: 'Apuntando',
+    struckNext: 'a punto de recibir un golpe', health: '{who}, queda {n}', falls: 'Han caído: {list}', hurtYou: 'Te han dado.', where: '{what}: {way}', up: '{n} arriba', down: '{n} abajo',
+    left: '{n} a la izquierda', right: '{n} a la derecha', hitsList: 'Da a {list}',
+    series: 'CUATRO LEYENDAS', w1: 'Midgard', w2: 'Alfheim', w3: 'Vanaheim', w4: 'Jotunheim', w5: 'Nidavellir', w6: 'Svartalfheim', w7: 'Niflheim', w8: 'Helheim', w9: 'Muspelheim', gentleSays: 'Tres corazones más',
+    evenSays: 'Los corazones y enemigos de siempre', fierceSays: 'Un enemigo más en cada piso, y casi todos más duros', nowHurt: 'Heridos: {list}', risen: 'Han surgido: {list}', nearest: 'Más cerca: {who}',
+    dangerAt: 'Un golpe va a caer sobre ti en {at}: {list}', safeAt: 'Seguro a tu lado: {list}', noSafe: 'Ninguna casilla segura a tu lado', inWay: 'En el camino: {what}', t_wall: 'muro', hitFor: '{who} con {n}',
+    hitNot: '{who}, bloqueado', landsAt: 'Cae en {at}', keysLook: 'Las flechas miran alrededor sin gastar turno · K siguiente enemigo · Espacio apunta allí · L vuelve',
+    kLook: 'Mirar alrededor, con el nombre de cada casilla. No gasta turno', kFoe: 'Mirar al siguiente enemigo, del más cercano al más lejano',
   },
   fr: {
     title: 'DESCENTE', goal: 'Neuf étages jusqu’à Fafnir. À chaque rebond, votre arme frappe plus fort.', how: 'Les flèches déplacent et poussent · {Space} vise, puis lance · ou pointez et cliquez',
@@ -294,9 +335,9 @@ const WORDS = {
     won: 'FAFNIR EST VAINCU', lost: 'LA SAGA S’ACHÈVE', endWon: '{score} points · les neuf étages', endLost: '{score} points · {world}, étage {n}', felled: 'Coup fatal : {who}', tally: 'Ennemis vaincus : {n} · Meilleur coup ×{k}',
     fatal: 'Ce serait votre dernier coup. Recommencez pour le jouer quand même', catches: 'Vous la rattraperez', damage: '{n} de dégâts', nothing: 'Ne touche rien', blocks: 'bloque', caught: 'RATTRAPÉE', blocked: 'BLOQUÉ',
     warded: 'PROTÉGÉ', keysAim: '← → tournent · maintenez ↑ pour affiner · Espace lance · ↓ annule', keysMouse: 'Cliquer lance, ou marche sans l’arme · clic droit marche',
-    keysMove: 'Flèches : marcher et pousser · Espace vise · Z attend', fetch_axe: 'Récupérez votre hache', fetch_sword: 'Récupérez votre épée', fetch_shield: 'Récupérez votre bouclier', hold_axe: 'Hache en main',
+    keysMove: 'Flèches : marcher et pousser · Espace vise · Z attend · L regarde', fetch_axe: 'Récupérez votre hache', fetch_sword: 'Récupérez votre épée', fetch_shield: 'Récupérez votre bouclier', hold_axe: 'Hache en main',
     hold_sword: 'Épée en main', hold_shield: 'Bouclier en main', kMove: 'Marcher, ou pousser l’ennemi qui gêne', kThrow: 'Viser, puis lancer', kAimKeys: '← → en visant', kAim: 'Tourner ; maintenez ↑ ou Maj pour affiner, ↓ annule',
-    kMouse: 'Cliquer lance, clic droit marche', kWait: 'Passer un tour', rule1: 'Les cases rouges sont frappées après votre prochain coup. Écartez-vous, ou poussez-y quelqu’un.',
+    kMouse: 'Cliquer lance, clic droit marche', kWait: 'Passer un tour', rule1: 'Les cases rayées sont frappées après votre prochain coup. Écartez-vous, ou poussez-y quelqu’un.',
     rule2: 'Pousser gâche un coup et envoie les ennemis dans les murs, les bumpers, le feu ou entre eux.', rule3: 'Rattrapez votre arme au retour, ou marchez dessus pour la ramasser.', k_draugr: 'Draugr', k_wolf: 'Loup',
     k_archer: 'Archer d’os', k_shield: 'Porte-bouclier', k_troll: 'Troll', k_grendel: 'Grendel', k_cyclops: 'Cyclope', k_fafnir: 'Fafnir', h0: 'Sigurd', h1: 'Roi Arthur', h2: 'Persée', h3: 'Beowulf',
     h0says: 'Une hache équilibrée : 4 rebonds, 6 cœurs', h1says: 'Excalibur frappe toujours 1 de plus, mais ne rebondit que deux fois. 5 cœurs', h2says: 'Un bouclier-miroir qui rebondit 7 fois et vole plus loin. 5 cœurs',
@@ -309,8 +350,13 @@ const WORDS = {
     r_sleipnir2: 'Abattez-en deux en un tour et les ennemis perdent le leur', r_hermes: 'Sandales d’Hermès', r_hermes2: 'Rattraper votre arme après un coup ne coûte pas de tour', r_medusa: 'Regard de Méduse',
     r_medusa2: 'Les coups de 4 ou plus pétrifient l’ennemi pendant 2 tours', r_storm: 'Tempête de Thor', r_storm2: 'Chaque coup inflige 1 dégât à un autre ennemi à deux cases ou moins', r_ember: 'Braises de Muspel',
     r_ember2: 'Les ennemis qui tombent au feu explosent et blessent de 2 leurs voisins', hall: 'La salle', you: 'Vous', weaponHere: 'votre arme', t_floor: 'sol', t_pillar: 'pilier', t_bumper: 'bumper', t_fire: 'feu',
-    struckNext: 'sur le point d’être frappée', health: '{who}, reste {n}', falls: 'Tombés : {list}', hurtYou: 'Vous êtes touché.', danger: 'Vous êtes là où un coup va tomber.', where: '{what} : {way}', up: '{n} en haut',
-    down: '{n} en bas', left: '{n} à gauche', right: '{n} à droite', hitsList: 'Touche {list}', aimsAt: 'Visée',
+    struckNext: 'sur le point d’être frappée', health: '{who}, reste {n}', falls: 'Tombés : {list}', hurtYou: 'Vous êtes touché.', where: '{what} : {way}', up: '{n} en haut',
+    down: '{n} en bas', left: '{n} à gauche', right: '{n} à droite', hitsList: 'Touche {list}',
+    series: 'QUATRE LÉGENDES', w1: 'Midgard', w2: 'Alfheim', w3: 'Vanaheim', w4: 'Jotunheim', w5: 'Nidavellir', w6: 'Svartalfheim', w7: 'Niflheim', w8: 'Helheim', w9: 'Muspelheim', gentleSays: 'Trois cœurs de plus',
+    evenSays: 'Les cœurs et les ennemis habituels', fierceSays: 'Un ennemi de plus à chaque étage, et presque tous plus coriaces', nowHurt: 'Blessés : {list}', risen: 'Apparus : {list}', nearest: 'Le plus proche : {who}',
+    dangerAt: 'Un coup va tomber sur vous en {at} : {list}', safeAt: 'Sûr à côté de vous : {list}', noSafe: 'Aucune case sûre à côté de vous', inWay: 'Sur le chemin : {what}', t_wall: 'mur', hitFor: '{who} pour {n}',
+    hitNot: '{who}, bloqué', landsAt: 'Tombe en {at}', keysLook: 'Flèches : regarder sans jouer de tour · K ennemi suivant · Espace y vise · L retour',
+    kLook: 'Regarder autour, avec le nom de chaque case. Ne coûte pas de tour', kFoe: 'Regarder l’ennemi suivant, du plus proche au plus loin',
   },
   de: {
     title: 'ABSTIEG', goal: 'Neun Stockwerke hinab zu Fafnir. Mit jedem Abpraller trifft deine Waffe härter.', how: 'Pfeile bewegen und schubsen · {Space} zielt, dann wirft · oder zeigen und klicken',
@@ -320,9 +366,9 @@ const WORDS = {
     won: 'FAFNIR IST BESIEGT', lost: 'DIE SAGA ENDET', endWon: '{score} Punkte · alle neun Stockwerke', endLost: '{score} Punkte · {world}, Stockwerk {n}', felled: 'Gefällt von: {who}',
     tally: 'Besiegte Gegner: {n} · Bester Treffer ×{k}', fatal: 'Das wäre dein letzter Zug. Noch einmal, um ihn trotzdem zu machen', catches: 'Du fängst sie', damage: '{n} Schaden', nothing: 'Trifft nichts', blocks: 'blockt',
     caught: 'GEFANGEN', blocked: 'GEBLOCKT', warded: 'GESCHÜTZT', keysAim: '← → drehen · ↑ halten zum Feinzielen · Leertaste wirft · ↓ bricht ab', keysMouse: 'Klick wirft, oder geht ohne Waffe · Rechtsklick geht',
-    keysMove: 'Pfeile bewegen und schubsen · Leertaste zielt · Z wartet', fetch_axe: 'Hol deine Axt', fetch_sword: 'Hol dein Schwert', fetch_shield: 'Hol deinen Schild', hold_axe: 'Axt in der Hand', hold_sword: 'Schwert in der Hand',
+    keysMove: 'Pfeile bewegen und schubsen · Leertaste zielt · Z wartet · L schaut', fetch_axe: 'Hol deine Axt', fetch_sword: 'Hol dein Schwert', fetch_shield: 'Hol deinen Schild', hold_axe: 'Axt in der Hand', hold_sword: 'Schwert in der Hand',
     hold_shield: 'Schild in der Hand', kMove: 'Gehen, oder den Gegner im Weg schubsen', kThrow: 'Zielen, dann werfen', kAimKeys: '← → beim Zielen', kAim: 'Drehen; ↑ oder Umschalt zum Feinzielen halten, ↓ bricht ab',
-    kMouse: 'Klick wirft, Rechtsklick geht', kWait: 'Eine Runde warten', rule1: 'Rote Felder werden nach deinem nächsten Zug getroffen. Geh weg, oder schubs jemand anderen darauf.',
+    kMouse: 'Klick wirft, Rechtsklick geht', kWait: 'Eine Runde warten', rule1: 'Gestreifte Felder werden nach deinem nächsten Zug getroffen. Geh weg, oder schubs jemand anderen darauf.',
     rule2: 'Schubsen vereitelt einen Hieb und wirft Gegner gegen Wände, Bumper, ins Feuer und aufeinander.', rule3: 'Fang deine Waffe auf dem Rückweg, oder lauf darüber, um sie aufzuheben.', k_draugr: 'Draugr', k_wolf: 'Wolf',
     k_archer: 'Knochenschütze', k_shield: 'Schildträger', k_troll: 'Troll', k_grendel: 'Grendel', k_cyclops: 'Zyklop', k_fafnir: 'Fafnir', h0: 'Sigurd', h1: 'König Artus', h2: 'Perseus', h3: 'Beowulf',
     h0says: 'Eine ausgewogene Axt: 4 Abpraller, 6 Herzen', h1says: 'Excalibur trifft immer um 1 härter, prallt aber nur zweimal ab. 5 Herzen', h2says: 'Ein Spiegelschild, der 7-mal abprallt und weiter fliegt. 5 Herzen',
@@ -335,7 +381,30 @@ const WORDS = {
     r_hermes2: 'Die Waffe nach einem Treffer zu fangen kostet keinen Zug', r_medusa: 'Blick der Medusa', r_medusa2: 'Treffer ab 4 versteinern den Gegner für 2 Züge', r_storm: 'Thors Sturm',
     r_storm2: 'Jeder Treffer gibt einem anderen Gegner im Umkreis von zwei Feldern 1 Schaden', r_ember: 'Glut von Muspel', r_ember2: 'Gegner, die ins Feuer fallen, platzen und verletzen alle daneben um 2', hall: 'Die Halle', you: 'Du',
     weaponHere: 'deine Waffe', t_floor: 'Boden', t_pillar: 'Säule', t_bumper: 'Bumper', t_fire: 'Feuer', struckNext: 'wird gleich getroffen', health: '{who}, noch {n}', falls: 'Gefallen: {list}', hurtYou: 'Du bist getroffen.',
-    danger: 'Du stehst, wo gleich ein Hieb landet.', where: '{what}: {way}', up: '{n} oben', down: '{n} unten', left: '{n} links', right: '{n} rechts', hitsList: 'Trifft {list}', aimsAt: 'Zielen',
+    where: '{what}: {way}', up: '{n} oben', down: '{n} unten', left: '{n} links', right: '{n} rechts', hitsList: 'Trifft {list}',
+    series: 'VIER LEGENDEN', w1: 'Midgard', w2: 'Alfheim', w3: 'Wanenheim', w4: 'Jötunheim', w5: 'Nidavellir', w6: 'Schwarzalbenheim', w7: 'Niflheim', w8: 'Helheim', w9: 'Muspelheim', gentleSays: 'Drei Herzen mehr',
+    evenSays: 'Die üblichen Herzen und Gegner', fierceSays: 'Ein Gegner mehr auf jedem Stockwerk, und die meisten sind zäher', nowHurt: 'Verletzt: {list}', risen: 'Erschienen: {list}', nearest: 'Am nächsten: {who}',
+    dangerAt: 'Gleich trifft dich ein Hieb auf {at}: {list}', safeAt: 'Sicher neben dir: {list}', noSafe: 'Kein sicheres Feld neben dir', inWay: 'Im Weg: {what}', t_wall: 'Wand', hitFor: '{who} mit {n}', hitNot: '{who}, geblockt',
+    landsAt: 'Landet auf {at}', keysLook: 'Pfeile schauen umher, ohne Zug · K nächster Gegner · Leertaste zielt dorthin · L zurück', kLook: 'Umherschauen, mit dem Namen jedes Feldes. Kostet keinen Zug',
+    kFoe: 'Zum nächsten Gegner schauen, vom nahen zum fernen',
+  },
+  zh: {
+    title: '深入地牢', goal: '深入九层地牢，直面法夫纳。武器每反弹一次，威力就更强。', how: '方向键移动和推撞 · {Space} 先瞄准，再投掷 · 也可用鼠标点击', resume: '{Space} 继续上次的冒险 · {N} 重新开始', keysTitle: '1 到 4 选英雄 · {← →} 难度 · {?} 操作与规则', giveUp: '按 {G} 放弃这次冒险', daily: '每日挑战 {T}',
+    dailySays: '今天所有人的楼层都一样', dailyBest: '今日最佳：{score}', today: '每日挑战', gentle: '简单', even: '普通', fierce: '困难', floor: '第 {n} 层，共 9 层 · {world}', hearts: { other: '剩 {n} 颗心' }, clear: '{world}已肃清', pickSays: '你恢复了一点生命。选一件圣物带下去。',
+    pickKeys: '用 ← → 和空格，按 1 到 3，或点击', won: '法夫纳已被斩杀', lost: '传奇落幕', endWon: '{score} 分 · 九层全部通关', endLost: '{score} 分 · {world}，第 {n} 层', felled: '死于：{who}', tally: '击败敌人：{n} · 最强一击 ×{k}', fatal: '这一步会让你送命。再按一次就照做',
+    catches: '你能接住武器', damage: '{n} 点伤害', nothing: '打不中任何敌人', blocks: '格挡', caught: '接住', blocked: '被格挡', warded: '已抵挡', keysAim: '← → 转向 · 按住 ↑ 微调 · 空格投掷 · ↓ 取消', keysMouse: '点击投掷，武器不在手时移动 · 右键移动',
+    keysMove: '方向键移动和推撞 · 空格瞄准 · Z 等待 · L 环顾', fetch_axe: '去捡回你的斧头', fetch_sword: '去捡回你的剑', fetch_shield: '去捡回你的盾', hold_axe: '斧头在手', hold_sword: '剑在手', hold_shield: '盾在手', kMove: '移动，或推开挡路的敌人', kThrow: '先瞄准，再投掷',
+    kAimKeys: '瞄准时按 ← →', kAim: '转向；按住 ↑ 或 Shift 微调，↓ 取消', kMouse: '左键投掷，右键移动', kWait: '等待一回合', rule1: '带斜纹的格子会在你下一步之后遭到攻击。离开那里，或把别人推上去。', rule2: '推撞能打断敌人的攻击，还能把敌人撞向墙壁、弹力柱、火焰或其他敌人。', rule3: '武器飞回来时接住它，或走过去捡起来。', k_draugr: '尸鬼',
+    k_wolf: '狼', k_archer: '骸骨弓手', k_shield: '持盾兵', k_troll: '巨魔', k_grendel: '格伦德尔', k_cyclops: '独眼巨人', k_fafnir: '法夫纳', h0: '齐格鲁德', h1: '亚瑟王', h2: '珀尔修斯', h3: '贝奥武夫', h0says: '均衡的斧头：反弹 4 次，6 颗心',
+    h1says: '王者之剑每次命中多 1 点伤害，但只能反弹 2 次。5 颗心', h2says: '镜盾能反弹 7 次，飞得更远。5 颗心', h3says: '推撞多 1 点伤害，把敌人推得更远。8 颗心', r_draupnir: '德罗普尼尔', r_draupnir2: '每第三次投掷会多飞出一件武器', r_gungnir: '冈格尼尔', r_gungnir2: '武器飞得更远，并多反弹 2 次',
+    r_mjolnir: '妙尔尼尔', r_mjolnir2: '接住武器后，下一次投掷多 1 点伤害', r_belt: '梅金吉奥德', r_belt2: '推撞多推 2 格，并多 1 点伤害', r_ravens: '胡金与穆宁', r_ravens2: '命中两个以上敌人后，武器会自动飞回', r_apple: '伊登的苹果', r_apple2: '多 2 颗心，并完全恢复', r_awe: '恐惧之盔',
+    r_awe2: '每层第一次受到的攻击无效', r_horn: '加拉尔号角', r_horn2: '每层开始时，敌人停止行动 2 回合', r_grail: '圣杯', r_grail2: '每层结束后多恢复 1 颗心', r_thunder: '宙斯之雷', r_thunder2: '弹力柱使武器威力加 3，而不是加 2', r_aegis: '埃癸斯', r_aegis2: '持盾兵再也挡不住直接投掷',
+    r_sleipnir: '斯莱普尼尔', r_sleipnir2: '一回合击败两个敌人，其余敌人就失去这一回合', r_hermes: '赫尔墨斯之靴', r_hermes2: '命中敌人后接住武器，不消耗回合', r_medusa: '美杜莎的凝视', r_medusa2: '4 点以上的伤害会使敌人石化 2 回合', r_storm: '索尔的风暴', r_storm2: '每次命中都会对两格内的另一个敌人造成 1 点电击伤害',
+    r_ember: '穆斯贝尔余烬', r_ember2: '掉进火焰的敌人会爆炸，对周围所有敌人造成 2 点伤害', hall: '大厅', you: '你', weaponHere: '你的武器', t_floor: '地面', t_pillar: '石柱', t_bumper: '弹力柱', t_fire: '火焰', struckNext: '即将遭到攻击', health: '{who}，剩 {n} 点生命',
+    falls: '倒下：{list}', hurtYou: '你被击中了。', where: '{what}：{way}', up: '上方 {n} 格', down: '下方 {n} 格', left: '左侧 {n} 格', right: '右侧 {n} 格', hitsList: '将击中：{list}', series: '四大传说', w1: '米德加尔特', w2: '亚尔夫海姆', w3: '华纳海姆', w4: '约顿海姆',
+    w5: '尼达维勒', w6: '斯瓦塔尔法海姆', w7: '尼福尔海姆', w8: '赫尔海姆', w9: '穆斯贝尔海姆', gentleSays: '多 3 颗心', evenSays: '标准的生命和敌人', fierceSays: '每层多一个敌人，而且大多更强', nowHurt: '受伤：{list}', risen: '出现：{list}', nearest: '最近：{who}',
+    dangerAt: '你在 {at} 即将遭到攻击：{list}', safeAt: '旁边的安全格：{list}', noSafe: '旁边没有安全的格子', inWay: '前方有{what}', t_wall: '墙壁', hitFor: '{who}（{n} 点伤害）', hitNot: '{who}（被格挡）', landsAt: '将落在 {at}',
+    keysLook: '方向键环顾，不消耗回合 · K 下一个敌人 · 空格瞄准该处 · L 返回', kLook: '环顾四周，读出每一格的名称，不消耗回合', kFoe: '查看下一个敌人，由近到远',
   },
 };
 // The words every one of these games shares, by language. A game's own words.js wins where both have one.
@@ -369,6 +438,12 @@ const SHARED_WORDS = {
     controls: 'STEUERUNG', arrows: 'Pfeile / WASD', mouse: 'Maus', space: 'Leertaste / Enter', kPause: 'Pause, weiter, zurück zur Spieleliste', kMute: 'Ton an oder aus', kOptions: 'Optionen, in der Pause oder am Anfang', kInfo: 'Den Spielstand vorlesen', close: 'Zum Schließen eine Taste drücken',
     options: 'OPTIONEN', optionsKey: 'Optionen {O}', optLanguage: 'Sprache', optMotion: 'Bewegung', motionAuto: 'Wie im System', motionLess: 'Weniger', motionFull: 'Voll', optGlow: 'Leuchten', optSound: 'Ton', on: 'An', off: 'Aus', optLog: 'Protokoll', showLog: 'Zeigen', saveLog: 'Als Datei speichern', logSays: 'Was zuletzt geschah. Es bleibt auf diesem Computer, solange du es nicht teilst.', back: 'Zurück mit {Esc}',
     broken: 'Etwas ist schiefgegangen. Dein Spiel ist gespeichert: Mehr steht im Protokoll in den Optionen.', lostGraphics: 'Die Grafik hat kurz ausgesetzt', no3d: 'KEIN 3D', no3dSays: 'Dieses Spiel braucht WebGL, und der Browser konnte es auf diesem Computer nicht starten.',
+  },
+  zh: {
+    language: '简体中文', auto: '自动', begin: '按 {Space} 开始', paused: '已暂停', resumeKey: '按 {Esc} 继续', leave: '按 {Q} 返回 Game Vibes', again: '按 {Space} 再玩一次', newBest: '新纪录！', best: '最佳',
+    controls: '操作', arrows: '方向键 / WASD', mouse: '鼠标', space: '空格 / Enter', kPause: '暂停、继续、返回游戏列表', kMute: '开关声音', kOptions: '选项（暂停时或标题画面）', kInfo: '朗读当前局势', close: '按任意键关闭',
+    options: '选项', optionsKey: '选项 {O}', optLanguage: '语言', optMotion: '动态效果', motionAuto: '跟随系统', motionLess: '减少', motionFull: '完整', optGlow: '光晕', optSound: '声音', on: '开', off: '关', optLog: '日志', showLog: '显示', saveLog: '保存为文件', logSays: '最近发生的事情。除非你主动分享，否则只留在这台电脑上。', back: '按 {Esc} 返回',
+    broken: '出错了。你的游戏已保存，详情请看选项中的日志。', lostGraphics: '画面中断了一下', no3d: '无法显示 3D', no3dSays: '本游戏需要 WebGL，但浏览器无法在这台电脑上启动它。',
   },
 };
 for (const [lang, words] of Object.entries(SHARED_WORDS)) WORDS[lang] = { ...words, ...WORDS[lang] };
@@ -414,6 +489,11 @@ const saved = {
   remove(key) { try { localStorage.removeItem(`omarchy-game:${NAME}:${key}`); } catch {} },
 };
 
+// A browser may go on reporting the language it was first opened in; Intl follows the desktop's.
+const LANG = pickLanguage(WORDS, [saved.get('lang', null), Intl.DateTimeFormat().resolvedOptions().locale, ...navigator.languages].filter(Boolean)), say = speaker(WORDS, LANG);
+const tagOf = lang => lang === 'zh' ? 'zh-CN' : lang;      // for the page: it picks the shapes of the letters, and the reader's voice
+document.documentElement.lang = tagOf(LANG);
+
 // Seeded randomness, so #seed=1 plays the same round on every run.
 const FIXED_SEED = launchParam('seed') !== null;
 let _seed = Number(launchParam('seed') ?? Date.now()) >>> 0;
@@ -431,7 +511,7 @@ try {
 } catch (error) {
   for (const screen of document.querySelectorAll('.screen, #hud')) screen.remove();
   document.body.insertAdjacentHTML('beforeend', '<div class="screen show"><div><h1></h1><p></p><p class="dim"></p></div></div>');
-  const text = speaker(WORDS, pickLanguage(WORDS, navigator.languages)), box = document.querySelector('.screen > div').children; box[0].textContent = text('no3d'); box[1].textContent = text('no3dSays');
+  const box = document.querySelector('.screen > div').children; box[0].textContent = say('no3d'); box[1].textContent = say('no3dSays');
   document.querySelector('.screen .dim').textContent = error.message;
   addEventListener('keydown', event => {
     if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
@@ -515,12 +595,17 @@ addEventListener('click', () => _unlockSound());
 addEventListener('keyup', event => _held.delete(event.code));
 addEventListener('blur', () => _held.clear());
 
-// A gamepad presses the keys PAD gives for its buttons, and the arrows for its stick.
-let _padHeld = new Set();
+// A gamepad presses the keys PAD gives for its buttons, and the arrows for its stick. On the screens around the
+// game it goes from button to button instead: see _menu in aid.js. What is held as one gives way to the other
+// counts as held, not as pressed: the A that starts a round is not its first move.
+let _padHeld = new Set(), _padMenu = true;
 function _readPad() {
   let pads = []; try { pads = [...navigator.getGamepads()]; } catch {}
-  const now = padKeys(pads, { 0: 'Space', 9: 'Escape', 12: 'ArrowUp', 13: 'ArrowDown', 14: 'ArrowLeft', 15: 'ArrowRight', ...PAD });
-  for (const key of now) { if (!_padHeld.has(key)) { _pressed.add(key); _stepPressed.add(key); } _held.set(`pad ${key}`, key); }
+  const menu = state !== 'playing', fixed = { 9: 'Escape', 12: 'ArrowUp', 13: 'ArrowDown', 14: 'ArrowLeft', 15: 'ArrowRight' };
+  const now = padKeys(pads, menu ? { ...PAD, ...fixed, 0: 'press', 1: 'back' } : { 0: 'Space', ...fixed, ...PAD }), fresh = menu === _padMenu ? [...now].filter(key => !_padHeld.has(key)) : [];
+  _padMenu = menu;
+  if (menu) fresh.forEach(_menu); else for (const key of fresh) { _pressed.add(key); _stepPressed.add(key); }
+  for (const key of now) _held.set(`pad ${key}`, key);
   for (const key of _padHeld) if (!now.has(key)) _held.delete(`pad ${key}`);
   _padHeld = now;
 }
@@ -588,9 +673,10 @@ let _helpFrom = 'title';
 // ---- For everyone: languages, options, screen readers, and when something breaks -----------------
 const comfort = { motion: 'auto', glow: true, ...saved.get('comfort', {}) }, _still = matchMedia('(prefers-reduced-motion: reduce)');
 const calm = () => comfort.motion === 'auto' ? _still.matches : comfort.motion === 'less';
-// A browser may go on reporting the language it was first opened in; Intl follows the desktop's.
-const LANG = pickLanguage(WORDS, [saved.get('lang', null), Intl.DateTimeFormat().resolvedOptions().locale, ...navigator.languages].filter(Boolean)), say = speaker(WORDS, LANG);
-document.documentElement.lang = LANG;
+
+// The fonts. FACE is for text drawn on a canvas too. HAN is named only for Chinese, so nothing else looks different:
+// without it a computer may choose Japanese shapes, or an old bitmap font. In a font list of its own, a game adds it before the last.
+const HAN = '"Noto Sans CJK SC", "Noto Sans SC", "Source Han Sans SC", "PingFang SC", "Microsoft YaHei"', _face = han => `ui-monospace, "JetBrainsMono Nerd Font", ${han ? `${HAN}, ` : ''}monospace, sans-serif`, FACE = _face(LANG === 'zh');
 
 // Texts name keys as {Space}, and those show as keys. Other gaps are filled in as usual.
 const _KEY = /\{(Space|Esc|← →|\?|[A-Z])\}/;
@@ -604,14 +690,18 @@ const put_ = (id, text) => { if ($(id).textContent !== text) $(id).textContent =
   root.setProperty('--text', text); root.setProperty('--bright', readable(accent, ground, 4.5)); root.setProperty('--soft', readable(blend(foreground, ground, 0.35), ground, 4.5)); root.setProperty('--edge', readable(blend(foreground, ground, 0.6), ground, 3));
   for (const name of ['red', 'orange', 'yellow', 'green']) root.setProperty(`--${name}-text`, readable(PALETTE[name], ground, 4.5));
   const style = document.createElement('style'); style.textContent = `
-    body { color: var(--text); font-family: ui-monospace, "JetBrainsMono Nerd Font", monospace, sans-serif; } .key, .screen h1, button b { color: var(--bright); } .dim { color: var(--soft); }
+    body { color: var(--text); font-family: ${FACE}; } .key, .screen h1, button b { color: var(--bright); } .dim { color: var(--soft); }
     button { color: var(--text); border-color: var(--edge); } .row, #hud, #panel { flex-wrap: wrap; } .screen { overflow: auto; } .screen > div { margin: auto; max-width: min(92vw, 1000px); box-sizing: border-box; outline: none; }
-    :focus-visible { outline: 3px solid var(--bright); outline-offset: 2px; } button.plain { background: none; border: none; padding: 4px 10px; font-size: 18px; } .away { position: fixed; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-    #options .row { align-items: center; justify-content: flex-start; margin: 10px 0; } #options .row > span { width: 7.5em; text-align: right; margin-inline-end: 8px; } #log { width: min(80vw, 860px); height: 34vh; font: 13px monospace; background: var(--background); color: var(--text); pointer-events: auto; }
+    :focus-visible, .by-pad .screen :is(button, select, input, textarea, a):focus { outline: 3px solid var(--bright); outline-offset: 2px; } button.plain { background: none; border: none; padding: 4px 10px; font-size: 18px; } .away { position: fixed; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    #options .row { align-items: center; justify-content: flex-start; margin: 10px 0; padding-left: calc(7.5em + 18px); } #options .row > span { width: 7.5em; margin-left: calc(-7.5em - 18px); text-align: right; margin-inline-end: 8px; } #log { width: min(80vw, 860px); height: 34vh; font: 13px monospace; background: var(--background); color: var(--text); pointer-events: auto; }
+    /* Chinese may break after any letter: short labels stay whole, and no line is left with one letter. */
+    button:lang(zh) { font-family: ${_face(true)}; } :is(h1, h2, button, td.key, .row > span, #hud > span):lang(zh) { word-break: keep-all; overflow-wrap: break-word; } :is(p, td):lang(zh) { text-wrap: pretty; }
     @media (max-height: 640px) { .screen > div { padding: 12px 24px; } .screen h1 { font-size: 34px; margin-bottom: 4px; } .screen p, button { font-size: 15px; } .row { margin: 5px 0 !important; } }
+    @media (max-height: 420px) { .screen > div { padding: 6px 16px; max-width: 97vw; } .screen h1 { font-size: 26px; margin: 0 !important; } .screen p, button, button.plain, #help table { font-size: 13px; } .screen p { margin: 2px 0 !important; } button { padding: 3px 10px; } button.plain { padding: 1px 8px; } .row { margin: 4px 0 !important; gap: 6px; } #options .row { gap: 6px 10px; font-size: 13px; } #help table { margin: 2px auto; border-spacing: 14px 1px; } }
     @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }`; document.head.append(style);
   document.body.insertAdjacentHTML('beforeend', '<div id="live" class="away" aria-live="polite" aria-atomic="true"></div><div id="alert" class="away" aria-live="assertive" aria-atomic="true"></div><div id="mirror" class="away" role="group"></div><div id="options" class="screen"><div><h1 data-say="options"></h1><div id="settings"></div><p id="log-says" class="dim" data-say="logSays" hidden></p><textarea id="log" readonly hidden></textarea><p class="dim" data-say="back"></p></div></div>');
 }
+if (!document.querySelector('#over [data-say="optionsKey"]')) $('again').insertAdjacentHTML('afterend', '<p><button id="to-options-end" class="plain" data-say="optionsKey"></button></p>');
 const SCREENS = ['title', 'paused', 'over', 'help', 'options'];
 for (const id of SCREENS) { const box = $(id).firstElementChild, head = box.querySelector('h1'); head.id ||= `${id}-name`; box.tabIndex = -1; box.setAttribute('role', 'dialog'); box.setAttribute('aria-labelledby', head.id); }
 $('over').firstElementChild.setAttribute('aria-describedby', 'over-detail'); $('log').setAttribute('aria-label', say('optLog')); renderer.domElement.setAttribute('aria-hidden', 'true');
@@ -624,7 +714,7 @@ function _attend() {
 }
 
 // tell: read out when there is a pause. urge: read out at once, for the answer to a key.
-const _polite = caller(0.5), _urgent = caller(0.05), tell = text => _polite.say(text), urge = text => _urgent.say(text);
+const _polite = caller(0.5, LANG), _urgent = caller(0.05, LANG), tell = text => _polite.say(text), urge = text => _urgent.say(text);
 function _announce(dt) { for (const [voice, id] of [[_polite, 'live'], [_urgent, 'alert']]) { const text = voice.next(dt); if (text) $(id).textContent = text; } }
 
 // The board again as buttons, for screen readers: name says what it is, cells what is on each spot. Arrow keys
@@ -640,16 +730,16 @@ function mirror(name, cells, at, press) {
 function _aimed() { $('mirror').children[_spot]?.focus({ preventScroll: true }); }
 
 // Options, from the title, the pause screen and the end.
-let _optionsFrom = 'title';
+let _optionsFrom = 'title', _optionsBy = null;
 function _setting(name, choices, at, act) {
   const row = document.createElement('div'), label = document.createElement('span'); row.className = 'row'; row.setAttribute('role', 'group'); row.setAttribute('aria-label', name); label.textContent = name; row.append(label);
   choices.forEach((text, n) => { const b = document.createElement('button'); b.textContent = text; b.onclick = () => { act(n); mark(n); }; row.append(b); });
-  const mark = on => [...row.querySelectorAll('button')].forEach((b, n) => { b.classList.toggle('on', n === on); if (on >= 0) b.setAttribute('aria-pressed', n === on); }); mark(at); $('settings').append(row);
+  const mark = on => [...row.querySelectorAll('button')].forEach((b, n) => { b.classList.toggle('on', n === on); if (on >= 0) b.setAttribute('aria-pressed', n === on); }); mark(at); $('settings').append(row); return row;
 }
 const _comfortable = (key, value) => { comfort[key] = value; saved.set('comfort', comfort); };
 function openOptions() {
-  _optionsFrom = state; $('settings').replaceChildren(); $('log').hidden = $('log-says').hidden = true; const langs = Object.keys(SHARED_WORDS);
-  _setting(say('optLanguage'), [say('auto'), ...langs.map(l => SHARED_WORDS[l].language)], langs.indexOf(saved.get('lang', null)) + 1, n => { if (n) saved.set('lang', langs[n - 1]); else saved.remove('lang'); location.reload(); });
+  _optionsFrom = state; _optionsBy = document.activeElement; $('settings').replaceChildren(); $('log').hidden = $('log-says').hidden = true; const langs = Object.keys(SHARED_WORDS);
+  const names = _setting(say('optLanguage'), [say('auto'), ...langs.map(l => SHARED_WORDS[l].language)], langs.indexOf(saved.get('lang', null)) + 1, n => { if (n) saved.set('lang', langs[n - 1]); else saved.remove('lang'); location.reload(); }); langs.forEach((l, i) => { names.querySelectorAll('button')[i + 1].lang = tagOf(l); });
   _setting(say('optMotion'), [say('motionAuto'), say('motionLess'), say('motionFull')], ['auto', 'less', 'full'].indexOf(comfort.motion), n => _comfortable('motion', ['auto', 'less', 'full'][n]));
   if (PALETTE.mode === 'dark') _setting(say('optGlow'), [say('on'), say('off')], comfort.glow ? 0 : 1, n => _comfortable('glow', n === 0));
   _setting(say('optSound'), [say('on'), say('off')], _muted ? 1 : 0, n => { _muted = n === 1; saved.set('muted', _muted); });
@@ -657,9 +747,24 @@ function openOptions() {
   _setting(say('optLog'), [say('showLog'), say('saveLog')], -1, n => { const text = _report(); if (!n) { $('log').hidden = $('log-says').hidden = false; $('log').value = text; $('log').focus(); return; } const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' })); a.download = `${NAME}-log.txt`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); });
   show('options');
 }
-function closeOptions() { show(_optionsFrom); }
+function closeOptions() { show(_optionsFrom); if (_optionsBy?.isConnected) _optionsBy.focus(); }
 $('options').addEventListener('keydown', event => { const by = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key]; if (!by || event.target.id === 'log') return; const all = [...$('settings').querySelectorAll('button')], i = all.indexOf(document.activeElement); all[(i + by + all.length) % all.length].focus(); });
-for (const [id, act] of [['begin', () => startRound()], ['resume', () => startRound()], ['again', () => startRound()], ['go-on', () => show('playing')], ['leave', () => history.back()], ['to-options', () => openOptions()], ['to-options-too', () => openOptions()]]) if ($(id)) $(id).onclick = act;
+for (const [id, act] of [['begin', () => startRound()], ['resume', () => startRound()], ['again', () => startRound()], ['go-on', () => show('playing')], ['leave', () => history.back()], ['to-options', () => openOptions()], ['to-options-too', () => openOptions()], ['to-options-end', () => openOptions()]]) if ($(id)) $(id).onclick = act;
+
+// The screens with a gamepad: the stick or the cross moves the focus, A presses, B goes back. With nothing chosen, A
+// does what Space does, or goes on from a pause. Start and the buttons in PAD do what they do for keys.
+function _menu(key) {
+  const items = [...document.querySelectorAll('.screen.show :is(button, select, input, textarea, a[href])')].filter(e => !e.disabled && e.getClientRects().length), at = items.indexOf(document.activeElement);
+  document.body.classList.add('by-pad');
+  if (key === 'back') { if (state === 'options') closeOptions(); else if (state === 'help') show(_helpFrom); else if (state === 'paused') show('playing'); else if (state === 'title' && history.length > 1) history.back(); return; }
+  if (key.startsWith('Arrow') && items.length) return items[toward(items.map(e => { const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }), at, key)].focus();
+  if (key === 'press' && at >= 0) return items[at].click();
+  if (key === 'press' && state === 'paused' && $('go-on')) return $('go-on').click();
+  _pressed.add(key === 'press' ? 'Space' : key);
+}
+for (const type of ['keydown', 'pointerdown']) addEventListener(type, () => document.body.classList.remove('by-pad'), true);
+// A screen taller than the window scrolls with the wheel too, wherever the pointer is.
+addEventListener('wheel', event => { const open = document.querySelector('.screen.show'); if (open && !open.contains(event.target)) open.scrollBy(0, event.deltaY); }, { passive: true });
 
 // When something breaks the player is told, once, and the game goes on if it can.
 const _before = saved.get('log', []), _faults = new Set();
@@ -916,6 +1021,32 @@ function fatal(order) {
 // A saved run, or null if it isn't one worth going back to; and picking one up again.
 const restore = s => s && HEROES[s.who] && Array.isArray(s.foes) && s.tiles?.length === W * H && s.hero && !s.over && s.foes.every(f => KIND[f.kind]) && s.relics?.every(r => RELICS.includes(r)) && s.seed >= 0 ? s : null;
 function resume(run) { g = run; nextId = Math.max(0, ...g.foes.map(f => f.id)) + 1; }
+// ---- The hall without seeing it: names for the squares, and what of a turn matters for the next one ----
+
+// A letter for the column and a number for the row, counted from the top left: A1. The same in War of the Relics.
+const placeOf = (x, y) => 'ABCDEFGHIJKLM'[x] + (y + 1);
+// The one after `at` in a list that goes round, or the first if `at` isn't in it.
+const nextOf = (list, at) => list[(list.indexOf(at) + 1) % list.length];
+
+const stepsTo = f => Math.abs(f.x - g.hero.x) + Math.abs(f.y - g.hero.y);
+const nearestFirst = () => [...g.foes].sort((a, b) => stepsTo(a) - stepsTo(b));
+// Every square about to be struck, who is about to strike the hero, and where beside the hero nothing will land.
+const struckNext = () => new Set(g.foes.flatMap(threat).map(([x, y]) => y * W + x));
+const strikers = () => g.foes.filter(f => threat(f).some(([x, y]) => isHero(x, y)));
+function safeSteps() {
+  const struck = struckNext();
+  return DIRS.map(([dx, dy]) => [g.hero.x + dx, g.hero.y + dy]).filter(([x, y]) => open(x, y) && !foeAt(x, y) && !struck.has(y * W + x));
+}
+// A turn in short. events: what act() told; was: the enemies before it, by id. Of all the steps taken only the
+// nearest enemy is named, and not if it was hurt, since then it is named for that.
+function newsOf(events, was) {
+  const [first] = nearestFirst(), ids = type => events.filter(e => e.type === type).map(e => e.id), hurt = ids('hurt'), risen = ids('rise');
+  return {
+    fallen: ids('die').map(id => was.get(id)).filter(Boolean), hurt: g.foes.filter(f => hurt.includes(f.id)), risen: g.foes.filter(f => risen.includes(f.id)),
+    hit: ids('ouch').length > 0, dropped: ids('land').length ? g.axe : null,
+    nearest: ids('slide').length && first && !hurt.includes(first.id) ? first : null,
+  };
+}
 
 // ---- Glow, music and slow motion -----------------------------------------------------------------
 let composer = null, slow = 0;
@@ -986,7 +1117,7 @@ function markPaint(c) {                      // a warning: bright edge, slanted 
   for (let k = -128; k < 128; k += 32) { c.beginPath(); c.moveTo(k, 128); c.lineTo(k + 128, 0); c.stroke(); } c.restore(); c.strokeStyle = loud; c.lineWidth = 9; c.strokeRect(9, 9, 110, 110);
 }
 let bolt;
-let G, M, hall, lavas = [], flames = [], bumps = new Map(), axes = [], dots, marks = [], embers, motes, stepRing;
+let G, M, hall, lavas = [], flames = [], bumps = new Map(), axes = [], dots, marks = [], embers, motes, stepRing, eyeRing;
 function materials() {
   const flat = geometry => geometry.rotateX(-Math.PI / 2);
   G = {
@@ -1076,14 +1207,16 @@ function build() {
   materials(); const cloud = (count, size, colors) => { const e = new THREE.BufferGeometry(); e.setAttribute('position', new THREE.BufferAttribute(count, 3)); if (colors) e.setAttribute('color', new THREE.BufferAttribute(colors, 3)); const p = new THREE.Points(e, new THREE.PointsMaterial({ size, vertexColors: !!colors, transparent: true })); p.frustumCulled = false; scene.add(p); return p; };
   embers = cloud(sparkAt, 0.11, sparkTint); const up = new Float32Array(120 * 3); for (let i = 0; i < 120; i++) up.set([(chance(i) - 0.5) * 18, chance(i + 200) * 4, (chance(i + 400) - 0.5) * 12], i * 3); motes = cloud(up, 0.05); motes.material.opacity = 0.6;
   buildGlow(0.5, 0.68); const row = (id, names, act) => $(id).replaceChildren(...names.map((name, n) => { const b = document.createElement('button'); b.textContent = name; b.onclick = () => act(n); return b; }));
-  row('legends', HEROES.map((h, n) => `${n + 1} ${say(`h${n}`)}`), chooseHero); row('levels', ['gentle', 'even', 'fierce'].map(l => say(l)), chooseLevel);
+  row('legends', HEROES.map((h, n) => `${n + 1} ${say(`h${n}`)}`), chooseHero); row('levels', ['gentle', 'even', 'fierce'].map(l => say(l)), chooseLevel); ['gentle', 'even', 'fierce'].forEach((l, n) => { $('levels').children[n].title = say(`${l}Says`); });
   bolt = put(scene, G.box, M.arc, 0, -5, 0, false); dots = new THREE.InstancedMesh(new THREE.SphereGeometry(0.06, 8, 6), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.95 }), 160); dots.frustumCulled = false; scene.add(dots);
   for (let i = 0; i < W * H; i++) { const m = put(scene, G.mark, M.mark, px(i % W), 0.02, pz(Math.floor(i / W)), false); m.visible = false; marks.push(m); }
   stepRing = put(scene, G.halo, glowing(mix(PALETTE.accent, DARK ? '#ffffff' : '#000000', 0.35)), 0, 0.03, 0, false);
+  eyeRing = put(scene, new THREE.RingGeometry(0.58, 0.68, 4, 1, Math.PI / 4).rotateX(-Math.PI / 2), glowing(mix(PALETTE.foreground, DARK ? '#ffffff' : '#000000', 0.6)), 0, 0.05, 0, false); eyeRing.visible = false;
+  $('spots').replaceChildren(...marks.map((_, i) => { const e = document.createElement('span'); e.textContent = placeOf(i % W, Math.floor(i / W)); return e; }));
 }
-function resized() { camera.clearViewOffset(); fitCamera(W + 1.5, H + 1.5, { tilt: 1.02, target: [0, 0, 0], margin: 0.94 }); const pad = Math.min(24, innerHeight * 0.03); camera.setViewOffset(innerWidth, innerHeight, 0, pad, innerWidth, innerHeight); fitPixels(); shadows(true); }
-const WORLDS = ['Midgard', 'Alfheim', 'Vanaheim', 'Jotunheim', 'Nidavellir', 'Svartalfheim', 'Niflheim', 'Helheim', 'Muspelheim'];
-
+function resized() { camera.clearViewOffset(); fitCamera(W + 1.5, H + 1.5, { tilt: 1.02, target: [0, 0, 0], margin: Math.min(0.94, 1 - 58 / innerHeight) }); const pad = Math.min(24, innerHeight * 0.03); camera.setViewOffset(innerWidth, innerHeight, 0, pad, innerWidth, innerHeight); fitPixels(); shadows(true);
+  [...$('spots').children].forEach((e, i) => { const p = spot(i % W, Math.floor(i / W), 0.05).add({ x: -0.45, y: 0, z: -0.45 }).project(camera); e.style.left = `${((p.x + 1) / 2 * innerWidth).toFixed(1)}px`; e.style.top = `${((1 - p.y) / 2 * innerHeight).toFixed(1)}px`; });
+}
 // ---- Acting out what happened --------------------------------------------------------------------
 let scenes = [], clock = 0;                   // steps still to be acted out: { time, start, run(0..1), end }
 const step = (time, more = {}) => scenes.push({ time, at: 0, ...more });
@@ -1143,12 +1276,12 @@ function strikeNow(e) {
 let aim = -Math.PI / 2, aiming = false, byMouse = false, preview = null, fresh = false, picked = 0, lastPointer = new THREE.Vector2(9, 9), closing = 0, drawn = 0, shownAim = null;
 const keep = () => { if (!FIXED_SEED) g.over ? saved.remove('state') : saved.set('state', g); };
 let who_ = clamp(saved.get('hero', 0) | 0, 0, 3), level_ = clamp(saved.get('level', 1) | 0, 0, 2), preview_ = null;
-const heroName = () => say(`h${g.who}`), world = () => WORLDS[g.floor - 1], relicName = r => say(`r_${r}`), today = () => dayOf(new Date()), dailyBest = () => { const kept = saved.get('daily', null); return kept?.day === today() ? kept.score : 0; };
+const heroName = () => say(`h${g.who}`), world = () => say(`w${g.floor}`), relicName = r => say(`r_${r}`), today = () => dayOf(new Date()), dailyBest = () => { const kept = saved.get('daily', null); return kept?.day === today() ? kept.score : 0; };
 function startDaily() { newDaily(today()); preview_ = null; daily_ = true; startRound(); }
 let daily_ = false, warned = '';
-function chooseHero(n) { who_ = n; saved.set('hero', n); fresh = true; reset(); tell(`${heroName()}. ${$('versus').textContent}`); sound(440 + n * 60, 0.1, 'triangle', 520 + n * 60, 0.12); }
-function chooseLevel(n) { level_ = clamp(n, 0, 2); saved.set('level', level_); fresh = true; reset(); sound(400 + n * 90, 0.08, 'triangle', 400 + n * 90, 0.12); }
-function enter() { drawn = g.floor; if (axes[0]?.userData.kind !== me().weapon) { axes.forEach(a => scene.remove(a)); axes = [buildAxe(), buildAxe()]; } drawFloor(); syncViews(); axes.forEach(a => { a.visible = false; }); if (g.axe) { axes[0].visible = true; axes[0].position.copy(spot(g.axe.x, g.axe.y, 0.3)); } preview = shownAim = null; aiming = false; score = g.score; herald(say('floor', { n: g.floor, world: world() })); showPicks(); }
+function chooseHero(n) { who_ = n; saved.set('hero', n); fresh = true; reset(); urge(sentences([heroName(), $('versus').textContent], LANG)); sound(440 + n * 60, 0.1, 'triangle', 520 + n * 60, 0.12); }
+function chooseLevel(n) { level_ = clamp(n, 0, 2); saved.set('level', level_); fresh = true; reset(); urge(sentences([$('levels').children[level_].textContent, $('levels').children[level_].title], LANG)); sound(400 + n * 90, 0.08, 'triangle', 400 + n * 90, 0.12); }
+function enter() { drawn = g.floor; eye = null; lastNear = ''; if (axes[0]?.userData.kind !== me().weapon) { axes.forEach(a => scene.remove(a)); axes = [buildAxe(), buildAxe()]; } drawFloor(); syncViews(); axes.forEach(a => { a.visible = false; }); if (g.axe) { axes[0].visible = true; axes[0].position.copy(spot(g.axe.x, g.axe.y, 0.3)); } preview = shownAim = null; aiming = false; score = g.score; herald(say('floor', { n: g.floor, world: world() })); showPicks(); }
 function reset() {
   const waiting = FIXED_SEED ? null : restore(saved.get('state', null)), old = fresh ? null : waiting, looking = state !== 'playing'; fresh = false;
   if (old && !daily_) resume(old); else if (!looking && preview_ && preview_.who === who_ && preview_.level === level_) g = preview_; else if (daily_) { /* dealt by startDaily */ } else newRun(who_, level_, 1 + Math.floor(random() * 2e9)); daily_ = false; warned = '';
@@ -1168,7 +1301,7 @@ function showPicks() {
   $('picks').hidden = !g.picks; if (!g.picks) return; picked = 0;
   $('picks-title').textContent = say('clear', { world: world() });
   $('choices').replaceChildren(...g.picks.map((r, i) => { const b = document.createElement('button'), n = document.createElement('b'), t = document.createElement('span'); n.textContent = relicName(r); t.textContent = say(`r_${r}2`); b.append(n, t); b.onclick = () => { picked = i; choose = true; }; b.onpointerenter = () => b.focus({ preventScroll: true }); b.onfocus = () => { picked = i; }; return b; }));
-  tell(`${$('picks-title').textContent}. ${say('pickSays')}`); $('choices').firstChild.focus({ preventScroll: true });
+  $('choices').firstChild.focus({ preventScroll: true });
 }
 let choose = false;
 function finish() {
@@ -1181,33 +1314,56 @@ function finish() {
 function doOrder(order) {
   const kind = order.go ? `go ${order.go}` : order.throw === undefined ? 'wait' : 'throw';
   if (warned !== kind && fatal(order)) { warned = kind; sound(160, 0.25, 'square', 90, 0.07); herald(say('fatal'), 3); return; }
-  warned = ''; const events = act(order); if (!events) { sound(160, 0.1, 'square', 120, 0.05); return; } playOut([...events]); report(events); aiming = false; preview = shownAim = null; score = g.score; keep();
+  warned = ''; const was = new Map(g.foes.map(f => [f.id, f])), events = act(order);
+  if (!events) { sound(160, 0.1, 'square', 120, 0.05); if (order.go) urge(say('inWay', { what: say(`t_${tileAt(g.hero.x + order.go[0], g.hero.y + order.go[1])}`) })); return; }
+  eye = null; playOut([...events]); report(events, was); aiming = false; preview = shownAim = null; score = g.score; keep();
 }
-// The turn in words: who fell, what it cost, and whether to move.
-const inHand = () => say((g.axe ? 'fetch_' : 'hold_') + me().weapon);
-const awake = () => !g.over && !g.picks, inDanger = () => g.foes.some(f => threat(f).some(([x, y]) => isHero(x, y))), called = f => say('health', { who: say(`k_${f.kind}`), n: f.hp });
-function report(events) {
-  const kinds = new Map([...views].map(([id, v]) => [id, v.kind])), fallen = events.filter(e => e.type === 'die').map(e => say(`k_${kinds.get(e.id)}`));
-  const parts = [fallen.length && say('falls', { list: fallen.join(', ') }), events.some(e => e.type === 'ouch') && `${say('hurtYou')} ${say('hearts', { n: g.hp })}.`, awake() && inDanger() && say('danger')].filter(Boolean);
-  if (parts.length) tell(parts.join(' '));
+// The turn in words. Names carry their square: "Wolf E6".
+const inHand = () => say((g.axe ? 'fetch_' : 'hold_') + me().weapon), awake = () => !g.over && !g.picks;
+const nameOf = f => say(`k_${f.kind}`), named = f => `${nameOf(f)} ${placeOf(f.x, f.y)}`, called = f => say('health', { who: named(f), n: f.hp }), several = (key, list) => list.length ? say(key, { list: listed(list, LANG) }) : '';
+let lastNear = '';                          // the nearest enemy and its square, as last told: it isn't told again until that changes
+function warnings() {
+  const by = strikers(); if (!by.length) return [];
+  return [say('dangerAt', { at: placeOf(g.hero.x, g.hero.y), list: listed(by.map(named), LANG) }), several('safeAt', safeSteps().map(([x, y]) => placeOf(x, y))) || say('noSafe')];
 }
-const way = (x, y) => { const dx = x - g.hero.x, dy = y - g.hero.y; return [dy && say(dy < 0 ? 'up' : 'down', { n: Math.abs(dy) }), dx && say(dx < 0 ? 'left' : 'right', { n: Math.abs(dx) })].filter(Boolean).join(', '); };
-const standing = () => [say('floor', { n: g.floor, world: world() }), say('hearts', { n: g.hp }), inHand(), g.axe && say('where', { what: say('weaponHere'), way: way(g.axe.x, g.axe.y) }), ...g.foes.map(f => say('where', { what: called(f), way: way(f.x, f.y) })), inDanger() && say('danger')].filter(Boolean).join('. ');
+const weaponAt = () => say('where', { what: say('weaponHere'), way: listed([placeOf(g.axe.x, g.axe.y), way(g.axe.x, g.axe.y)], LANG) });
+function report(events, was) {
+  const news = newsOf(events, was), lines = [several('falls', news.fallen.map(nameOf)), several('nowHurt', news.hurt.map(called)), news.hit && say('hurtYou'), news.hit && say('hearts', { n: g.hp })];
+  if (awake()) {
+    const danger = warnings(), near = news.nearest ? named(news.nearest) : '';
+    lines.push(several('risen', news.risen.map(named)), news.dropped && weaponAt(), ...danger, !danger.length && near !== lastNear && near && say('nearest', { who: near })); lastNear = near || lastNear;
+  }
+  const text = sentences(lines, LANG); if (text) tell(text);
+}
+const way = (x, y) => { const dx = x - g.hero.x, dy = y - g.hero.y; return listed([dy && say(dy < 0 ? 'up' : 'down', { n: Math.abs(dy) }), dx && say(dx < 0 ? 'left' : 'right', { n: Math.abs(dx) })], LANG); };
+const standing = () => sentences([say('floor', { n: g.floor, world: world() }), say('where', { what: say('you'), way: placeOf(g.hero.x, g.hero.y) }), say('hearts', { n: g.hp }), inHand(), g.axe && weaponAt(), ...nearestFirst().map(f => say('where', { what: called(f), way: way(f.x, f.y) })), ...warnings()], LANG);
 // What the aiming line shows, in words.
-const aimed = () => { const hits = preview.hits.map(h => `${say(`k_${g.foes.find(f => f.id === h.id).kind}`)} ${h.dealt || say('blocks')}`); return [hits.length ? say('hitsList', { list: hits.join(', ') }) : say('nothing'), preview.caught && say('catches')].filter(Boolean).join('. '); };
-// A square chosen in the hall as a screen reader sees it: step there, throw at it, or from the hero's own, aim.
+const aimed = () => sentences([several('hitsList', preview.hits.map(h => { const who = named(g.foes.find(f => f.id === h.id)); return h.dealt ? say('hitFor', { who, n: h.dealt }) : say('hitNot', { who }); })) || say('nothing'), preview.caught ? say('catches') : say('landsAt', { at: placeOf(preview.land.x, preview.land.y) })], LANG);
+
+// Looking around: L moves an eye over the hall instead of the hero, and K takes it to the next enemy. It costs no turn.
+let eye = null;                             // the square looked at, or null
+const spotOf = ({ x, y }) => y * W + x;
+function lookAt(i) { eye = i; aiming = byMouse = false; preview = shownAim = null; sound(900, 0.02, 'triangle', 900, 0.04); if (!_reading) urge(squareSays(i ?? spotOf(g.hero))); }
+// Turns the weapon toward a square; the same square again throws.
+function aimAt(i) {
+  if (g.axe) { sound(160, 0.1, 'square', 120, 0.05); return herald(say(`fetch_${me().weapon}`)); }
+  const dx = i % W - g.hero.x, dy = Math.floor(i / W) - g.hero.y, to = dx || dy ? Math.atan2(dy, dx) : aim;
+  if (aiming && to === aim) return doOrder({ throw: aim });
+  eye = null; aim = to; aiming = true; byMouse = false; spin = 0;
+}
+// A square chosen in the hall as a screen reader sees it: beside the hero, step there; further off, aim at it.
 function pressSquare(i) {
   if (state !== 'playing' || scenes.length || !awake()) return;
-  const dx = i % W - g.hero.x, dy = Math.floor(i / W) - g.hero.y, one = Math.abs(dx) + Math.abs(dy) === 1;
-  if (!dx && !dy) { if (aiming) doOrder({ throw: aim }); else if (g.axe) herald(say(`fetch_${me().weapon}`)); else { aiming = true; byMouse = false; spin = 0; } }
-  else if (one || g.axe) doOrder({ go: Math.abs(dx) > Math.abs(dy) ? [Math.sign(dx), 0] : [0, Math.sign(dy)] }); else doOrder({ throw: Math.atan2(dy, dx) });
+  const dx = i % W - g.hero.x, dy = Math.floor(i / W) - g.hero.y;
+  if (eye === null && !aiming && Math.abs(dx) + Math.abs(dy) === 1) doOrder({ go: [dx, dy] }); else aimAt(i);
 }
-function squares() {
-  const danger = new Set(g.foes.flatMap(f => threat(f).map(([x, y]) => y * W + x)));
-  return g.tiles.map((tile, i) => { const x = i % W, y = Math.floor(i / W), foe = foeAt(x, y); return [isHero(x, y) ? say('you') : foe ? called(foe) : say(`t_${tile}`), g.axe && g.axe.x === x && g.axe.y === y && say('weaponHere'), danger.has(i) && say('struckNext')].filter(Boolean).join(', '); });
+function squareSays(i, struck = struckNext()) {
+  const x = i % W, y = Math.floor(i / W), foe = foeAt(x, y), at = placeOf(x, y);
+  return listed([isHero(x, y) ? `${say('you')} ${at}` : foe ? say('health', { who: `${nameOf(foe)} ${at}`, n: foe.hp }) : `${say(`t_${g.tiles[i]}`)} ${at}`, g.axe && spotOf(g.axe) === i && say('weaponHere'), struck.has(i) && say('struckNext')], LANG);
 }
+const squares = () => { const struck = struckNext(); return g.tiles.map((_, i) => squareSays(i, struck)); };
 function update(dt) {
-  if (wasPressed('info') && awake()) urge(standing());
+  if (wasPressed('info') && !g.over) urge(g.picks ? sentences([$('picks-title').textContent, say('pickSays'), say('where', { what: relicName(g.picks[picked]), way: say(`r_${g.picks[picked]}2`) })], LANG) : standing());
   if (slow > 0) { slow -= dt; dt *= 0.3; }
   if (scenes.length) { const s = scenes[0]; if (!s.at) s.start?.(); s.at += dt; s.run?.(Math.min(1, s.at / s.time)); if (s.at >= s.time) { s.end?.(); scenes.shift(); if (!scenes.length) showPicks(); } return; }
   if (g.over) { closing += dt; if (closing > 0.6) finish(); return; }
@@ -1219,8 +1375,17 @@ function update(dt) {
     if (choose || wasPressed('action')) { choose = false; sound(587, 0.3, 'triangle', 880, 0.15); takeRelic(picked); enter(); keep(); } return;
   }
   choose = false;
-  if (pointer.distanceTo(lastPointer) > 0.003) { lastPointer.copy(pointer); byMouse = true; aiming = false; }
+  if (wasPressed('look')) return lookAt(eye === null ? spotOf(g.hero) : null);
+  if (wasPressed('foe')) return lookAt(nextOf(nearestFirst().map(spotOf), eye));
+  if (pointer.distanceTo(lastPointer) > 0.003) { lastPointer.copy(pointer); byMouse = true; aiming = false; eye = null; }
   if (byMouse) { const p = pickPlane(0.4); if (p) { const x = p.x - px(g.hero.x), z = p.z - pz(g.hero.y); if (Math.hypot(x, z) > 0.3) aim = Math.atan2(z, x); } }
+  if (eye !== null) {
+    if (wasPressed('cancel')) return lookAt(null);
+    if (wasPressed('action')) return aimAt(eye);
+    const [dx, dy] = DIRS[['up', 'right', 'down', 'left'].findIndex(k => wasPressed(k))] ?? [0, 0], x = eye % W + dx, y = Math.floor(eye / W) + dy;
+    if (dx || dy) { if (inside(x, y)) lookAt(y * W + x); else sound(160, 0.1, 'square', 120, 0.05); }
+    return;
+  }
   if (aiming) {
     const slow = isHeld('up') || isHeld('fine') ? 0.18 : 1, turn = (isHeld('right') ? 1 : 0) - (isHeld('left') ? 1 : 0); spin = turn ? Math.min(1, spin + dt * 2.5) : 0; aim += turn * dt * (0.35 + spin * 1.9) * slow;
     if (wasPressed('down') || wasPressed('cancel')) { aiming = false; preview = shownAim = null; return; }
@@ -1254,7 +1419,7 @@ function draw(dt) {
   frames = (frames + 1) % 4; shadows(scenes.length > 0 || state === 'title' || !!preview || !frames);
   const playing = state === 'playing', idle = playing && !scenes.length && !g.over && !g.picks; drawPath(); if (!idle) dots.visible = false;
   music(98, g.floor > 6 ? [0, 1, 3, 5, 7, 8, 10] : [0, 2, 3, 5, 7, 8, 10], playing && g.floor % 3 === 0, playing || state === 'title');
-  const danger = new Set(); if (!g.over && !g.picks) for (const f of g.foes) for (const [x, y] of threat(f)) danger.add(y * W + x);
+  const danger = awake() ? struckNext() : new Set();
   marks.forEach((m, i) => { m.visible = idle && danger.has(i); }); M.mark.opacity = calm() ? 0.9 : 0.85 + Math.sin(clock * 5) * 0.15;
   const hits = new Map(); if (idle && preview) for (const h of preview.hits) hits.set(h.id, h);
   for (const [id, v] of views) {
@@ -1264,18 +1429,20 @@ function draw(dt) {
     if (v.tag) { const h = hits.get(id), f = g.foes.find(o => o.id === id), text = h ? (h.dealt ? `${v.hp} → ${h.left}` : say('blocks')) : `${v.hp}${f?.stun ? ' zz' : ''}`; const b = v.tag.querySelector('b'); if (b.textContent !== text) b.textContent = text; v.tag.classList.toggle('hit', !!h?.dealt); v.tag.classList.toggle('angry', idle && !!f?.plan); q.copy(v.group.position); q.z += v.kind === 'fafnir' ? 1.15 : 0.5; q.project(camera); v.tag.style.transform = `translate(${((q.x + 1) / 2 * innerWidth).toFixed(1)}px, ${((1 - q.y) / 2 * innerHeight).toFixed(1)}px) translate(-50%, -30%)`; }
   }
   views.get('hero').held.visible = !g.axe && !axes[0].visible;
-  const hero = views.get('hero').group.position; stepRing.position.set(hero.x, 0.03, hero.z); stepRing.visible = idle; stepRing.scale.setScalar(1 + Math.sin(clock * 4) * 0.05);
+  const hero = views.get('hero').group.position; stepRing.position.set(hero.x, 0.03, hero.z); stepRing.visible = idle; const looks = idle && eye !== null; eyeRing.visible = looks; if (looks) eyeRing.position.set(px(eye % W), 0.05, pz(Math.floor(eye / W))); $('spots').hidden = !looks; $('mirror').inert = !awake() || !playing;
+  if (playing && g.picks && !$('picks').hidden && !$('choices').contains(document.activeElement)) $('choices').children[picked].focus({ preventScroll: true });
+  stepRing.scale.setScalar(1 + Math.sin(clock * 4) * 0.05);
   const flying = scenes.length > 0; axes.forEach(a => { const s = a.userData.spin; if (flying) { s.rotation.z -= dt * 26; s.rotation.x = -Math.PI / 2; } else { s.rotation.set(-0.5, clock * 1.5, 0.3); a.position.y = 0.42 + Math.sin(clock * 3) * 0.06; } });
   for (const b of bumps.values()) { b.userData.pop = Math.max(0, b.userData.pop - dt * 4); b.scale.setScalar(1 + b.userData.pop * 0.25); }
   flames.forEach((f, i) => { f.scale.y = 0.34 + Math.sin(clock * 9 + i * 2) * 0.05; }); M.lava.color.setScalar(0.85 + Math.sin(clock * 1.7) * 0.12); if (!calm()) { motes.position.y = Math.sin(clock * 0.4) * 0.3; motes.rotation.y = Math.sin(clock * 0.06) * 0.15; }
   sparks.forEach((s, i) => { if (s.life <= 0) return; s.life -= dt; s.v.y -= 9 * dt; sparkAt[i * 3] += s.v.x * dt; sparkAt[i * 3 + 1] = s.life > 0 ? sparkAt[i * 3 + 1] + s.v.y * dt : -50; sparkAt[i * 3 + 2] += s.v.z * dt; }); embers.geometry.attributes.position.needsUpdate = true;
   document.body.classList.toggle('playing', playing || state === 'paused');
-  const catches = idle && preview?.caught, tip = catches ? say('catches') : idle && preview ? (preview.hits.length ? say('damage', { n: preview.hits.reduce((s, h) => s + h.dealt, 0) }) : say('nothing')) : aiming ? '' : inHand();
-  const keys = say(aiming ? 'keysAim' : byMouse ? 'keysMouse' : 'keysMove');
+  const catches = idle && preview?.caught, tip = looks ? squareSays(eye) : catches ? say('catches') : idle && preview ? (preview.hits.length ? say('damage', { n: preview.hits.reduce((s, h) => s + h.dealt, 0) }) : say('nothing')) : aiming ? '' : inHand();
+  const keys = say(looks ? 'keysLook' : aiming ? 'keysAim' : byMouse ? 'keysMouse' : 'keysMove');
   settled = aiming && preview && !isHeld('left') && !isHeld('right') ? settled + dt : 0; if (settled > 0.25) { const text = aimed(); if (text !== told_) { told_ = text; urge(text); } } else if (!aiming) told_ = '';
-  const text = `${hpShown}|${g.max}|${tip}|${keys}|${g.relics}|${g.floor}|${idle}|${g.hero.x},${g.hero.y}|${g.axe?.x},${g.axe?.y}|${g.foes.map(f => [f.id, f.hp, f.x, f.y, !!f.plan])}`; if (text === lastInfo) return; lastInfo = text;
+  const text = `${eye}|${hpShown}|${g.max}|${tip}|${keys}|${g.relics}|${g.floor}|${idle}|${g.hero.x},${g.hero.y}|${g.axe?.x},${g.axe?.y}|${g.foes.map(f => [f.id, f.hp, f.x, f.y, !!f.plan])}`; if (text === lastInfo) return; lastInfo = text;
   put_('floor', say('floor', { n: g.floor, world: world() })); $('hearts').innerHTML = Array.from({ length: g.max }, (_, i) => `<i class="${i < hpShown ? 'full' : ''}"></i>`).join(''); $('hearts').setAttribute('role', 'img'); $('hearts').setAttribute('aria-label', say('hearts', { n: hpShown }));
-  put_('tip', tip); $('tip').classList.toggle('good', !!catches); put_('keys', keys); put_('relics', g.relics.map(relicName).join(' · ')); if (idle) mirror(say('hall'), squares(), g.hero.y * W + g.hero.x, pressSquare);
+  put_('tip', tip); $('tip').classList.toggle('good', !!catches); put_('keys', keys); put_('relics', g.relics.map(relicName).join(' · ')); if (idle) mirror(say('hall'), squares(), eye ?? spotOf(g.hero), pressSquare);
 }
 // =============================================================================
 // THE FRAME, PART TWO: screens, rounds and the loop. The same in every one of these games.
@@ -1325,7 +1492,9 @@ function _frame(dt) {
 
   if (wasPressed('mute')) { _muted = !_muted; saved.set('muted', _muted); }
   if (state === 'help') {
-    if (_pressed.size || wasClicked(0)) show(_helpFrom);
+    const way = (_pressed.has('ArrowDown') ? 1 : 0) - (_pressed.has('ArrowUp') ? 1 : 0);
+    if (way && $('help').scrollHeight > $('help').clientHeight + 1) $('help').scrollBy(0, way * 100);       // more than fits: these keys read on
+    else if (_pressed.size || wasClicked(0)) show(_helpFrom);
   } else if (state === 'options') {
     if (wasPressed('pause') || wasPressed('options')) closeOptions();
   } else if (wasPressed('options') && state !== 'playing') {

@@ -1,5 +1,3 @@
-const WORLDS = ['Midgard', 'Alfheim', 'Vanaheim', 'Jotunheim', 'Nidavellir', 'Svartalfheim', 'Niflheim', 'Helheim', 'Muspelheim'];
-
 // ---- Acting out what happened --------------------------------------------------------------------
 let scenes = [], clock = 0;                   // steps still to be acted out: { time, start, run(0..1), end }
 const step = (time, more = {}) => scenes.push({ time, at: 0, ...more });
@@ -59,12 +57,12 @@ function strikeNow(e) {
 let aim = -Math.PI / 2, aiming = false, byMouse = false, preview = null, fresh = false, picked = 0, lastPointer = new THREE.Vector2(9, 9), closing = 0, drawn = 0, shownAim = null;
 const keep = () => { if (!FIXED_SEED) g.over ? saved.remove('state') : saved.set('state', g); };
 let who_ = clamp(saved.get('hero', 0) | 0, 0, 3), level_ = clamp(saved.get('level', 1) | 0, 0, 2), preview_ = null;
-const heroName = () => say(`h${g.who}`), world = () => WORLDS[g.floor - 1], relicName = r => say(`r_${r}`), today = () => dayOf(new Date()), dailyBest = () => { const kept = saved.get('daily', null); return kept?.day === today() ? kept.score : 0; };
+const heroName = () => say(`h${g.who}`), world = () => say(`w${g.floor}`), relicName = r => say(`r_${r}`), today = () => dayOf(new Date()), dailyBest = () => { const kept = saved.get('daily', null); return kept?.day === today() ? kept.score : 0; };
 function startDaily() { newDaily(today()); preview_ = null; daily_ = true; startRound(); }
 let daily_ = false, warned = '';
-function chooseHero(n) { who_ = n; saved.set('hero', n); fresh = true; reset(); tell(`${heroName()}. ${$('versus').textContent}`); sound(440 + n * 60, 0.1, 'triangle', 520 + n * 60, 0.12); }
-function chooseLevel(n) { level_ = clamp(n, 0, 2); saved.set('level', level_); fresh = true; reset(); sound(400 + n * 90, 0.08, 'triangle', 400 + n * 90, 0.12); }
-function enter() { drawn = g.floor; if (axes[0]?.userData.kind !== me().weapon) { axes.forEach(a => scene.remove(a)); axes = [buildAxe(), buildAxe()]; } drawFloor(); syncViews(); axes.forEach(a => { a.visible = false; }); if (g.axe) { axes[0].visible = true; axes[0].position.copy(spot(g.axe.x, g.axe.y, 0.3)); } preview = shownAim = null; aiming = false; score = g.score; herald(say('floor', { n: g.floor, world: world() })); showPicks(); }
+function chooseHero(n) { who_ = n; saved.set('hero', n); fresh = true; reset(); urge(sentences([heroName(), $('versus').textContent], LANG)); sound(440 + n * 60, 0.1, 'triangle', 520 + n * 60, 0.12); }
+function chooseLevel(n) { level_ = clamp(n, 0, 2); saved.set('level', level_); fresh = true; reset(); urge(sentences([$('levels').children[level_].textContent, $('levels').children[level_].title], LANG)); sound(400 + n * 90, 0.08, 'triangle', 400 + n * 90, 0.12); }
+function enter() { drawn = g.floor; eye = null; lastNear = ''; if (axes[0]?.userData.kind !== me().weapon) { axes.forEach(a => scene.remove(a)); axes = [buildAxe(), buildAxe()]; } drawFloor(); syncViews(); axes.forEach(a => { a.visible = false; }); if (g.axe) { axes[0].visible = true; axes[0].position.copy(spot(g.axe.x, g.axe.y, 0.3)); } preview = shownAim = null; aiming = false; score = g.score; herald(say('floor', { n: g.floor, world: world() })); showPicks(); }
 function reset() {
   const waiting = FIXED_SEED ? null : restore(saved.get('state', null)), old = fresh ? null : waiting, looking = state !== 'playing'; fresh = false;
   if (old && !daily_) resume(old); else if (!looking && preview_ && preview_.who === who_ && preview_.level === level_) g = preview_; else if (daily_) { /* dealt by startDaily */ } else newRun(who_, level_, 1 + Math.floor(random() * 2e9)); daily_ = false; warned = '';
@@ -84,7 +82,7 @@ function showPicks() {
   $('picks').hidden = !g.picks; if (!g.picks) return; picked = 0;
   $('picks-title').textContent = say('clear', { world: world() });
   $('choices').replaceChildren(...g.picks.map((r, i) => { const b = document.createElement('button'), n = document.createElement('b'), t = document.createElement('span'); n.textContent = relicName(r); t.textContent = say(`r_${r}2`); b.append(n, t); b.onclick = () => { picked = i; choose = true; }; b.onpointerenter = () => b.focus({ preventScroll: true }); b.onfocus = () => { picked = i; }; return b; }));
-  tell(`${$('picks-title').textContent}. ${say('pickSays')}`); $('choices').firstChild.focus({ preventScroll: true });
+  $('choices').firstChild.focus({ preventScroll: true });
 }
 let choose = false;
 function finish() {
@@ -97,33 +95,56 @@ function finish() {
 function doOrder(order) {
   const kind = order.go ? `go ${order.go}` : order.throw === undefined ? 'wait' : 'throw';
   if (warned !== kind && fatal(order)) { warned = kind; sound(160, 0.25, 'square', 90, 0.07); herald(say('fatal'), 3); return; }
-  warned = ''; const events = act(order); if (!events) { sound(160, 0.1, 'square', 120, 0.05); return; } playOut([...events]); report(events); aiming = false; preview = shownAim = null; score = g.score; keep();
+  warned = ''; const was = new Map(g.foes.map(f => [f.id, f])), events = act(order);
+  if (!events) { sound(160, 0.1, 'square', 120, 0.05); if (order.go) urge(say('inWay', { what: say(`t_${tileAt(g.hero.x + order.go[0], g.hero.y + order.go[1])}`) })); return; }
+  eye = null; playOut([...events]); report(events, was); aiming = false; preview = shownAim = null; score = g.score; keep();
 }
-// The turn in words: who fell, what it cost, and whether to move.
-const inHand = () => say((g.axe ? 'fetch_' : 'hold_') + me().weapon);
-const awake = () => !g.over && !g.picks, inDanger = () => g.foes.some(f => threat(f).some(([x, y]) => isHero(x, y))), called = f => say('health', { who: say(`k_${f.kind}`), n: f.hp });
-function report(events) {
-  const kinds = new Map([...views].map(([id, v]) => [id, v.kind])), fallen = events.filter(e => e.type === 'die').map(e => say(`k_${kinds.get(e.id)}`));
-  const parts = [fallen.length && say('falls', { list: fallen.join(', ') }), events.some(e => e.type === 'ouch') && `${say('hurtYou')} ${say('hearts', { n: g.hp })}.`, awake() && inDanger() && say('danger')].filter(Boolean);
-  if (parts.length) tell(parts.join(' '));
+// The turn in words. Names carry their square: "Wolf E6".
+const inHand = () => say((g.axe ? 'fetch_' : 'hold_') + me().weapon), awake = () => !g.over && !g.picks;
+const nameOf = f => say(`k_${f.kind}`), named = f => `${nameOf(f)} ${placeOf(f.x, f.y)}`, called = f => say('health', { who: named(f), n: f.hp }), several = (key, list) => list.length ? say(key, { list: listed(list, LANG) }) : '';
+let lastNear = '';                          // the nearest enemy and its square, as last told: it isn't told again until that changes
+function warnings() {
+  const by = strikers(); if (!by.length) return [];
+  return [say('dangerAt', { at: placeOf(g.hero.x, g.hero.y), list: listed(by.map(named), LANG) }), several('safeAt', safeSteps().map(([x, y]) => placeOf(x, y))) || say('noSafe')];
 }
-const way = (x, y) => { const dx = x - g.hero.x, dy = y - g.hero.y; return [dy && say(dy < 0 ? 'up' : 'down', { n: Math.abs(dy) }), dx && say(dx < 0 ? 'left' : 'right', { n: Math.abs(dx) })].filter(Boolean).join(', '); };
-const standing = () => [say('floor', { n: g.floor, world: world() }), say('hearts', { n: g.hp }), inHand(), g.axe && say('where', { what: say('weaponHere'), way: way(g.axe.x, g.axe.y) }), ...g.foes.map(f => say('where', { what: called(f), way: way(f.x, f.y) })), inDanger() && say('danger')].filter(Boolean).join('. ');
+const weaponAt = () => say('where', { what: say('weaponHere'), way: listed([placeOf(g.axe.x, g.axe.y), way(g.axe.x, g.axe.y)], LANG) });
+function report(events, was) {
+  const news = newsOf(events, was), lines = [several('falls', news.fallen.map(nameOf)), several('nowHurt', news.hurt.map(called)), news.hit && say('hurtYou'), news.hit && say('hearts', { n: g.hp })];
+  if (awake()) {
+    const danger = warnings(), near = news.nearest ? named(news.nearest) : '';
+    lines.push(several('risen', news.risen.map(named)), news.dropped && weaponAt(), ...danger, !danger.length && near !== lastNear && near && say('nearest', { who: near })); lastNear = near || lastNear;
+  }
+  const text = sentences(lines, LANG); if (text) tell(text);
+}
+const way = (x, y) => { const dx = x - g.hero.x, dy = y - g.hero.y; return listed([dy && say(dy < 0 ? 'up' : 'down', { n: Math.abs(dy) }), dx && say(dx < 0 ? 'left' : 'right', { n: Math.abs(dx) })], LANG); };
+const standing = () => sentences([say('floor', { n: g.floor, world: world() }), say('where', { what: say('you'), way: placeOf(g.hero.x, g.hero.y) }), say('hearts', { n: g.hp }), inHand(), g.axe && weaponAt(), ...nearestFirst().map(f => say('where', { what: called(f), way: way(f.x, f.y) })), ...warnings()], LANG);
 // What the aiming line shows, in words.
-const aimed = () => { const hits = preview.hits.map(h => `${say(`k_${g.foes.find(f => f.id === h.id).kind}`)} ${h.dealt || say('blocks')}`); return [hits.length ? say('hitsList', { list: hits.join(', ') }) : say('nothing'), preview.caught && say('catches')].filter(Boolean).join('. '); };
-// A square chosen in the hall as a screen reader sees it: step there, throw at it, or from the hero's own, aim.
+const aimed = () => sentences([several('hitsList', preview.hits.map(h => { const who = named(g.foes.find(f => f.id === h.id)); return h.dealt ? say('hitFor', { who, n: h.dealt }) : say('hitNot', { who }); })) || say('nothing'), preview.caught ? say('catches') : say('landsAt', { at: placeOf(preview.land.x, preview.land.y) })], LANG);
+
+// Looking around: L moves an eye over the hall instead of the hero, and K takes it to the next enemy. It costs no turn.
+let eye = null;                             // the square looked at, or null
+const spotOf = ({ x, y }) => y * W + x;
+function lookAt(i) { eye = i; aiming = byMouse = false; preview = shownAim = null; sound(900, 0.02, 'triangle', 900, 0.04); if (!_reading) urge(squareSays(i ?? spotOf(g.hero))); }
+// Turns the weapon toward a square; the same square again throws.
+function aimAt(i) {
+  if (g.axe) { sound(160, 0.1, 'square', 120, 0.05); return herald(say(`fetch_${me().weapon}`)); }
+  const dx = i % W - g.hero.x, dy = Math.floor(i / W) - g.hero.y, to = dx || dy ? Math.atan2(dy, dx) : aim;
+  if (aiming && to === aim) return doOrder({ throw: aim });
+  eye = null; aim = to; aiming = true; byMouse = false; spin = 0;
+}
+// A square chosen in the hall as a screen reader sees it: beside the hero, step there; further off, aim at it.
 function pressSquare(i) {
   if (state !== 'playing' || scenes.length || !awake()) return;
-  const dx = i % W - g.hero.x, dy = Math.floor(i / W) - g.hero.y, one = Math.abs(dx) + Math.abs(dy) === 1;
-  if (!dx && !dy) { if (aiming) doOrder({ throw: aim }); else if (g.axe) herald(say(`fetch_${me().weapon}`)); else { aiming = true; byMouse = false; spin = 0; } }
-  else if (one || g.axe) doOrder({ go: Math.abs(dx) > Math.abs(dy) ? [Math.sign(dx), 0] : [0, Math.sign(dy)] }); else doOrder({ throw: Math.atan2(dy, dx) });
+  const dx = i % W - g.hero.x, dy = Math.floor(i / W) - g.hero.y;
+  if (eye === null && !aiming && Math.abs(dx) + Math.abs(dy) === 1) doOrder({ go: [dx, dy] }); else aimAt(i);
 }
-function squares() {
-  const danger = new Set(g.foes.flatMap(f => threat(f).map(([x, y]) => y * W + x)));
-  return g.tiles.map((tile, i) => { const x = i % W, y = Math.floor(i / W), foe = foeAt(x, y); return [isHero(x, y) ? say('you') : foe ? called(foe) : say(`t_${tile}`), g.axe && g.axe.x === x && g.axe.y === y && say('weaponHere'), danger.has(i) && say('struckNext')].filter(Boolean).join(', '); });
+function squareSays(i, struck = struckNext()) {
+  const x = i % W, y = Math.floor(i / W), foe = foeAt(x, y), at = placeOf(x, y);
+  return listed([isHero(x, y) ? `${say('you')} ${at}` : foe ? say('health', { who: `${nameOf(foe)} ${at}`, n: foe.hp }) : `${say(`t_${g.tiles[i]}`)} ${at}`, g.axe && spotOf(g.axe) === i && say('weaponHere'), struck.has(i) && say('struckNext')], LANG);
 }
+const squares = () => { const struck = struckNext(); return g.tiles.map((_, i) => squareSays(i, struck)); };
 function update(dt) {
-  if (wasPressed('info') && awake()) urge(standing());
+  if (wasPressed('info') && !g.over) urge(g.picks ? sentences([$('picks-title').textContent, say('pickSays'), say('where', { what: relicName(g.picks[picked]), way: say(`r_${g.picks[picked]}2`) })], LANG) : standing());
   if (slow > 0) { slow -= dt; dt *= 0.3; }
   if (scenes.length) { const s = scenes[0]; if (!s.at) s.start?.(); s.at += dt; s.run?.(Math.min(1, s.at / s.time)); if (s.at >= s.time) { s.end?.(); scenes.shift(); if (!scenes.length) showPicks(); } return; }
   if (g.over) { closing += dt; if (closing > 0.6) finish(); return; }
@@ -135,8 +156,17 @@ function update(dt) {
     if (choose || wasPressed('action')) { choose = false; sound(587, 0.3, 'triangle', 880, 0.15); takeRelic(picked); enter(); keep(); } return;
   }
   choose = false;
-  if (pointer.distanceTo(lastPointer) > 0.003) { lastPointer.copy(pointer); byMouse = true; aiming = false; }
+  if (wasPressed('look')) return lookAt(eye === null ? spotOf(g.hero) : null);
+  if (wasPressed('foe')) return lookAt(nextOf(nearestFirst().map(spotOf), eye));
+  if (pointer.distanceTo(lastPointer) > 0.003) { lastPointer.copy(pointer); byMouse = true; aiming = false; eye = null; }
   if (byMouse) { const p = pickPlane(0.4); if (p) { const x = p.x - px(g.hero.x), z = p.z - pz(g.hero.y); if (Math.hypot(x, z) > 0.3) aim = Math.atan2(z, x); } }
+  if (eye !== null) {
+    if (wasPressed('cancel')) return lookAt(null);
+    if (wasPressed('action')) return aimAt(eye);
+    const [dx, dy] = DIRS[['up', 'right', 'down', 'left'].findIndex(k => wasPressed(k))] ?? [0, 0], x = eye % W + dx, y = Math.floor(eye / W) + dy;
+    if (dx || dy) { if (inside(x, y)) lookAt(y * W + x); else sound(160, 0.1, 'square', 120, 0.05); }
+    return;
+  }
   if (aiming) {
     const slow = isHeld('up') || isHeld('fine') ? 0.18 : 1, turn = (isHeld('right') ? 1 : 0) - (isHeld('left') ? 1 : 0); spin = turn ? Math.min(1, spin + dt * 2.5) : 0; aim += turn * dt * (0.35 + spin * 1.9) * slow;
     if (wasPressed('down') || wasPressed('cancel')) { aiming = false; preview = shownAim = null; return; }
@@ -170,7 +200,7 @@ function draw(dt) {
   frames = (frames + 1) % 4; shadows(scenes.length > 0 || state === 'title' || !!preview || !frames);
   const playing = state === 'playing', idle = playing && !scenes.length && !g.over && !g.picks; drawPath(); if (!idle) dots.visible = false;
   music(98, g.floor > 6 ? [0, 1, 3, 5, 7, 8, 10] : [0, 2, 3, 5, 7, 8, 10], playing && g.floor % 3 === 0, playing || state === 'title');
-  const danger = new Set(); if (!g.over && !g.picks) for (const f of g.foes) for (const [x, y] of threat(f)) danger.add(y * W + x);
+  const danger = awake() ? struckNext() : new Set();
   marks.forEach((m, i) => { m.visible = idle && danger.has(i); }); M.mark.opacity = calm() ? 0.9 : 0.85 + Math.sin(clock * 5) * 0.15;
   const hits = new Map(); if (idle && preview) for (const h of preview.hits) hits.set(h.id, h);
   for (const [id, v] of views) {
@@ -180,16 +210,18 @@ function draw(dt) {
     if (v.tag) { const h = hits.get(id), f = g.foes.find(o => o.id === id), text = h ? (h.dealt ? `${v.hp} → ${h.left}` : say('blocks')) : `${v.hp}${f?.stun ? ' zz' : ''}`; const b = v.tag.querySelector('b'); if (b.textContent !== text) b.textContent = text; v.tag.classList.toggle('hit', !!h?.dealt); v.tag.classList.toggle('angry', idle && !!f?.plan); q.copy(v.group.position); q.z += v.kind === 'fafnir' ? 1.15 : 0.5; q.project(camera); v.tag.style.transform = `translate(${((q.x + 1) / 2 * innerWidth).toFixed(1)}px, ${((1 - q.y) / 2 * innerHeight).toFixed(1)}px) translate(-50%, -30%)`; }
   }
   views.get('hero').held.visible = !g.axe && !axes[0].visible;
-  const hero = views.get('hero').group.position; stepRing.position.set(hero.x, 0.03, hero.z); stepRing.visible = idle; stepRing.scale.setScalar(1 + Math.sin(clock * 4) * 0.05);
+  const hero = views.get('hero').group.position; stepRing.position.set(hero.x, 0.03, hero.z); stepRing.visible = idle; const looks = idle && eye !== null; eyeRing.visible = looks; if (looks) eyeRing.position.set(px(eye % W), 0.05, pz(Math.floor(eye / W))); $('spots').hidden = !looks; $('mirror').inert = !awake() || !playing;
+  if (playing && g.picks && !$('picks').hidden && !$('choices').contains(document.activeElement)) $('choices').children[picked].focus({ preventScroll: true });
+  stepRing.scale.setScalar(1 + Math.sin(clock * 4) * 0.05);
   const flying = scenes.length > 0; axes.forEach(a => { const s = a.userData.spin; if (flying) { s.rotation.z -= dt * 26; s.rotation.x = -Math.PI / 2; } else { s.rotation.set(-0.5, clock * 1.5, 0.3); a.position.y = 0.42 + Math.sin(clock * 3) * 0.06; } });
   for (const b of bumps.values()) { b.userData.pop = Math.max(0, b.userData.pop - dt * 4); b.scale.setScalar(1 + b.userData.pop * 0.25); }
   flames.forEach((f, i) => { f.scale.y = 0.34 + Math.sin(clock * 9 + i * 2) * 0.05; }); M.lava.color.setScalar(0.85 + Math.sin(clock * 1.7) * 0.12); if (!calm()) { motes.position.y = Math.sin(clock * 0.4) * 0.3; motes.rotation.y = Math.sin(clock * 0.06) * 0.15; }
   sparks.forEach((s, i) => { if (s.life <= 0) return; s.life -= dt; s.v.y -= 9 * dt; sparkAt[i * 3] += s.v.x * dt; sparkAt[i * 3 + 1] = s.life > 0 ? sparkAt[i * 3 + 1] + s.v.y * dt : -50; sparkAt[i * 3 + 2] += s.v.z * dt; }); embers.geometry.attributes.position.needsUpdate = true;
   document.body.classList.toggle('playing', playing || state === 'paused');
-  const catches = idle && preview?.caught, tip = catches ? say('catches') : idle && preview ? (preview.hits.length ? say('damage', { n: preview.hits.reduce((s, h) => s + h.dealt, 0) }) : say('nothing')) : aiming ? '' : inHand();
-  const keys = say(aiming ? 'keysAim' : byMouse ? 'keysMouse' : 'keysMove');
+  const catches = idle && preview?.caught, tip = looks ? squareSays(eye) : catches ? say('catches') : idle && preview ? (preview.hits.length ? say('damage', { n: preview.hits.reduce((s, h) => s + h.dealt, 0) }) : say('nothing')) : aiming ? '' : inHand();
+  const keys = say(looks ? 'keysLook' : aiming ? 'keysAim' : byMouse ? 'keysMouse' : 'keysMove');
   settled = aiming && preview && !isHeld('left') && !isHeld('right') ? settled + dt : 0; if (settled > 0.25) { const text = aimed(); if (text !== told_) { told_ = text; urge(text); } } else if (!aiming) told_ = '';
-  const text = `${hpShown}|${g.max}|${tip}|${keys}|${g.relics}|${g.floor}|${idle}|${g.hero.x},${g.hero.y}|${g.axe?.x},${g.axe?.y}|${g.foes.map(f => [f.id, f.hp, f.x, f.y, !!f.plan])}`; if (text === lastInfo) return; lastInfo = text;
+  const text = `${eye}|${hpShown}|${g.max}|${tip}|${keys}|${g.relics}|${g.floor}|${idle}|${g.hero.x},${g.hero.y}|${g.axe?.x},${g.axe?.y}|${g.foes.map(f => [f.id, f.hp, f.x, f.y, !!f.plan])}`; if (text === lastInfo) return; lastInfo = text;
   put_('floor', say('floor', { n: g.floor, world: world() })); $('hearts').innerHTML = Array.from({ length: g.max }, (_, i) => `<i class="${i < hpShown ? 'full' : ''}"></i>`).join(''); $('hearts').setAttribute('role', 'img'); $('hearts').setAttribute('aria-label', say('hearts', { n: hpShown }));
-  put_('tip', tip); $('tip').classList.toggle('good', !!catches); put_('keys', keys); put_('relics', g.relics.map(relicName).join(' · ')); if (idle) mirror(say('hall'), squares(), g.hero.y * W + g.hero.x, pressSquare);
+  put_('tip', tip); $('tip').classList.toggle('good', !!catches); put_('keys', keys); put_('relics', g.relics.map(relicName).join(' · ')); if (idle) mirror(say('hall'), squares(), eye ?? spotOf(g.hero), pressSquare);
 }
