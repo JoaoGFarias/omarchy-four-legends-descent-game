@@ -2,7 +2,7 @@
 const WORDS = {
   en: {
     title: 'DESCENT', goal: 'Nine floors down to Fafnir. Every bounce makes your weapon hit harder.', how: 'Arrows move and shove · {Space} aims, then throws · or point and click',
-    resume: '{Space} continues your run · {N} starts a new one', keysTitle: '1 to 4 hero · {← →} difficulty · {?} controls and rules', giveUp: 'Press {G} to give up this run', daily: 'Run of the day {T}',
+    resume: '{Space} continues your run · {N} starts a new one', keysTitle: '1 to 4 hero · {← →} difficulty · {?} controls and rules', giveUp: 'Press {G} to give up this run', giveUpSure: 'Press {G} again to give up', daily: 'Run of the day {T}',
     dailySays: 'The same floors for everyone today', dailyBest: 'Your best today: {score}', today: 'Run of the day', gentle: 'Gentle', even: 'Even', fierce: 'Fierce', floor: 'Floor {n} of 9 · {world}',
     hearts: { one: '{n} heart left', other: '{n} hearts left' }, clear: '{world} is clear', pickSays: 'You heal a little. Choose a relic to carry down.', pickKeys: '← → and Space, 1 to 3, or click', won: 'FAFNIR IS SLAIN',
     lost: 'THE SAGA ENDS', endWon: '{score} points · all nine floors', endLost: '{score} points · {world}, floor {n}', felled: 'Felled by: {who}', tally: 'Enemies felled: {n} · Best hit ×{k}',
@@ -31,7 +31,7 @@ const WORDS = {
   },
   pt: {
     title: 'DESCIDA', goal: 'Nove andares até Fafnir. Cada ricochete faz sua arma bater mais forte.', how: 'Setas movem e empurram · {Space} mira, depois lança · ou aponte e clique',
-    resume: '{Space} continua sua descida · {N} começa outra', keysTitle: '1 a 4 herói · {← →} dificuldade · {?} controles e regras', giveUp: 'Pressione {G} para desistir desta descida', daily: 'Descida do dia {T}',
+    resume: '{Space} continua sua descida · {N} começa outra', keysTitle: '1 a 4 herói · {← →} dificuldade · {?} controles e regras', giveUp: 'Pressione {G} para desistir desta descida', giveUpSure: 'Pressione {G} de novo para desistir', daily: 'Descida do dia {T}',
     dailySays: 'Os mesmos andares para todos hoje', dailyBest: 'Seu melhor hoje: {score}', today: 'Descida do dia', gentle: 'Suave', even: 'Médio', fierce: 'Feroz', floor: 'Andar {n} de 9 · {world}',
     hearts: { one: '{n} coração restante', other: '{n} corações restantes' }, clear: '{world}: caminho livre', pickSays: 'Você se cura um pouco. Escolha uma relíquia para levar.', pickKeys: '← → e Espaço, 1 a 3, ou clique',
     won: 'FAFNIR FOI VENCIDO', lost: 'A SAGA TERMINA', endWon: '{score} pontos · todos os nove andares', endLost: '{score} pontos · {world}, andar {n}', felled: 'Golpe final: {who}', tally: 'Inimigos vencidos: {n} · Melhor golpe ×{k}',
@@ -60,7 +60,7 @@ const WORDS = {
   },
   es: {
     title: 'DESCENSO', goal: 'Nueve pisos hasta Fafnir. Cada rebote hace que tu arma pegue más fuerte.', how: 'Las flechas mueven y empujan · {Space} apunta y luego lanza · o señala y haz clic',
-    resume: '{Space} sigue tu descenso · {N} empieza otro', keysTitle: '1 a 4 héroe · {← →} dificultad · {?} controles y reglas', giveUp: 'Pulsa {G} para abandonar este descenso', daily: 'Descenso del día {T}',
+    resume: '{Space} sigue tu descenso · {N} empieza otro', keysTitle: '1 a 4 héroe · {← →} dificultad · {?} controles y reglas', giveUp: 'Pulsa {G} para abandonar este descenso', giveUpSure: 'Pulsa {G} otra vez para rendirte', daily: 'Descenso del día {T}',
     dailySays: 'Hoy, los mismos pisos para todos', dailyBest: 'Tu mejor marca de hoy: {score}', today: 'Descenso del día', gentle: 'Suave', even: 'Medio', fierce: 'Feroz', floor: 'Piso {n} de 9 · {world}',
     hearts: { one: 'Queda {n} corazón', other: 'Quedan {n} corazones' }, clear: '{world}: camino libre', pickSays: 'Te curas un poco. Elige una reliquia para llevar.', pickKeys: '← → y Espacio, 1 a 3, o haz clic',
     won: 'FAFNIR HA CAÍDO', lost: 'LA SAGA TERMINA', endWon: '{score} puntos · los nueve pisos', endLost: '{score} puntos · {world}, piso {n}', felled: 'Golpe final: {who}', tally: 'Enemigos vencidos: {n} · Mejor golpe ×{k}',
@@ -89,7 +89,7 @@ const WORDS = {
   },
   fr: {
     title: 'DESCENTE', goal: 'Neuf étages jusqu’à Fafnir. À chaque rebond, votre arme frappe plus fort.', how: 'Les flèches déplacent et poussent · {Space} vise, puis lance · ou pointez et cliquez',
-    resume: '{Space} reprend votre descente · {N} en commence une autre', keysTitle: '1 à 4 héros · {← →} difficulté · {?} commandes et règles', giveUp: 'Appuyez sur {G} pour abandonner cette descente', daily: 'Descente du jour {T}',
+    resume: '{Space} reprend votre descente · {N} en commence une autre', keysTitle: '1 à 4 héros · {← →} difficulté · {?} commandes et règles', giveUp: 'Appuyez sur {G} pour abandonner cette descente', giveUpSure: 'Appuyez encore sur {G} pour abandonner', daily: 'Descente du jour {T}',
     dailySays: 'Les mêmes étages pour tout le monde aujourd’hui', dailyBest: 'Votre record du jour : {score}', today: 'Descente du jour', gentle: 'Doux', even: 'Moyen', fierce: 'Féroce', floor: 'Étage {n} sur 9 · {world}',
     hearts: { one: '{n} cœur restant', other: '{n} cœurs restants' }, clear: '{world} : la voie est libre', pickSays: 'Vous guérissez un peu. Choisissez une relique à emporter.', pickKeys: '← → et Espace, 1 à 3, ou cliquez',
     won: 'FAFNIR EST VAINCU', lost: 'LA SAGA S’ACHÈVE', endWon: '{score} points · les neuf étages', endLost: '{score} points · {world}, étage {n}', felled: 'Coup fatal : {who}', tally: 'Ennemis vaincus : {n} · Meilleur coup ×{k}',
@@ -120,7 +120,7 @@ const WORDS = {
   },
   de: {
     title: 'ABSTIEG', goal: 'Neun Stockwerke hinab zu Fafnir. Mit jedem Abpraller trifft deine Waffe härter.', how: 'Pfeile bewegen und schubsen · {Space} zielt, dann wirft · oder zeigen und klicken',
-    resume: '{Space} setzt deinen Abstieg fort · {N} beginnt einen neuen', keysTitle: '1 bis 4 Held · {← →} Schwierigkeit · {?} Steuerung und Regeln', giveUp: '{G} drücken, um diesen Abstieg aufzugeben', daily: 'Abstieg des Tages {T}',
+    resume: '{Space} setzt deinen Abstieg fort · {N} beginnt einen neuen', keysTitle: '1 bis 4 Held · {← →} Schwierigkeit · {?} Steuerung und Regeln', giveUp: '{G} drücken, um diesen Abstieg aufzugeben', giveUpSure: 'Noch einmal {G} zum Aufgeben', daily: 'Abstieg des Tages {T}',
     dailySays: 'Heute für alle dieselben Stockwerke', dailyBest: 'Dein Rekord heute: {score}', today: 'Abstieg des Tages', gentle: 'Sanft', even: 'Mittel', fierce: 'Grimmig', floor: 'Stockwerk {n} von 9 · {world}',
     hearts: { one: 'Noch {n} Herz', other: 'Noch {n} Herzen' }, clear: '{world} ist geräumt', pickSays: 'Du heilst ein wenig. Wähle ein Relikt für den Weg.', pickKeys: '← → und Leertaste, 1 bis 3, oder klicken',
     won: 'FAFNIR IST BESIEGT', lost: 'DIE SAGA ENDET', endWon: '{score} Punkte · alle neun Stockwerke', endLost: '{score} Punkte · {world}, Stockwerk {n}', felled: 'Gefällt von: {who}',
@@ -149,7 +149,7 @@ const WORDS = {
     kFoe: 'Zum nächsten Gegner schauen, vom nahen zum fernen',
   },
   zh: {
-    title: '深入地牢', goal: '深入九层地牢，直面法夫纳。武器每反弹一次，威力就更强。', how: '方向键移动和推撞 · {Space} 先瞄准，再投掷 · 也可用鼠标点击', resume: '{Space} 继续上次的冒险 · {N} 重新开始', keysTitle: '1 到 4 选英雄 · {← →} 难度 · {?} 操作与规则', giveUp: '按 {G} 放弃这次冒险', daily: '每日挑战 {T}',
+    title: '深入地牢', goal: '深入九层地牢，直面法夫纳。武器每反弹一次，威力就更强。', how: '方向键移动和推撞 · {Space} 先瞄准，再投掷 · 也可用鼠标点击', resume: '{Space} 继续上次的冒险 · {N} 重新开始', keysTitle: '1 到 4 选英雄 · {← →} 难度 · {?} 操作与规则', giveUp: '按 {G} 放弃这次冒险', giveUpSure: '再按一次 {G} 确认放弃', daily: '每日挑战 {T}',
     dailySays: '今天所有人的楼层都一样', dailyBest: '今日最佳：{score}', today: '每日挑战', gentle: '简单', even: '普通', fierce: '困难', floor: '第 {n} 层，共 9 层 · {world}', hearts: { other: '剩 {n} 颗心' }, clear: '{world}已肃清', pickSays: '你恢复了一点生命。选一件圣物带下去。',
     pickKeys: '用 ← → 和空格，按 1 到 3，或点击', won: '法夫纳已被斩杀', lost: '传奇落幕', endWon: '{score} 分 · 九层全部通关', endLost: '{score} 分 · {world}，第 {n} 层', felled: '死于：{who}', tally: '击败敌人：{n} · 最强一击 ×{k}', fatal: '这一步会让你送命。再按一次就照做',
     catches: '你能接住武器', damage: '{n} 点伤害', nothing: '打不中任何敌人', blocks: '格挡', caught: '接住', blocked: '被格挡', warded: '已抵挡', keysAim: '← → 转向 · 按住 ↑ 微调 · 空格投掷 · ↓ 取消', keysMouse: '点击投掷，武器不在手时移动 · 右键移动',

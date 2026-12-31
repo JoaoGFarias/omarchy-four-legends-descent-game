@@ -182,7 +182,18 @@ function update(dt) {
 }
 let spin = 0;
 $('daily').onclick = startDaily;
-function giveUp() { if (state !== 'paused') return; g.over = 'lost'; show('playing'); }
+// Giving up takes a second press, at least 0.4 s after the first. 5 seconds, or leaving the pause screen, takes the
+// question back. A held key or button counts for nothing.
+let givingUp = null;
+function takeBack() { if (!givingUp) return; clearTimeout(givingUp.timer); givingUp = null; fill($('yield'), 'giveUp'); }
+function sureToGiveUp() {
+  if (!givingUp) { givingUp = { at: performance.now(), timer: setTimeout(takeBack, 5000) }; fill($('yield'), 'giveUpSure'); urge(spoken('giveUpSure')); return false; }
+  if (performance.now() - givingUp.at < 400) return false;
+  takeBack(); return true;
+}
+new MutationObserver(() => $('paused').classList.contains('show') || takeBack()).observe($('paused'), { attributeFilter: ['class'] });
+$('yield').addEventListener('keydown', e => { if (e.repeat) e.preventDefault(); });
+function giveUp() { if (state !== 'paused' || !sureToGiveUp()) return; g.over = 'lost'; show('playing'); }
 $('yield').onclick = giveUp; addEventListener('keydown', e => { if (e.key.toLowerCase() === 'g' && !e.repeat && !e.ctrlKey && !e.altKey && !e.metaKey) giveUp(); });
 
 // ---- Drawing -------------------------------------------------------------------------------------

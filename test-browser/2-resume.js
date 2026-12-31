@@ -3,6 +3,8 @@ async () => { const wait = ms => new Promise(r => setTimeout(r, ms)); for (let i
   const until = async f => { for (let i = 0; i < 100 && !f(); i++) await wait(50); return !!f(); };
   addEventListener('error', e => errs.push(e.message));
   out.offered = !$('resume').hidden; key(' ', 'Space'); out.resumed = await until(() => T.state === 'playing') && JSON.stringify(T.g) === localStorage.getItem('probe');
+  key('Escape'); await until(() => T.state === 'paused'); const before = $('yield').textContent; key('g', 'KeyG'); key('g', 'KeyG'); await wait(450); out.asks = T.state === 'paused' && $('yield').textContent !== before; key('Escape'); await until(() => T.state === 'playing'); out.takenBack = await until(() => $('yield').textContent === before);
+  key('Escape'); await until(() => T.state === 'paused'); key('g', 'KeyG'); await wait(450); key('g', 'KeyG'); out.gaveUp = await until(() => T.state !== 'playing' && T.state !== 'paused'); key('n', 'KeyN'); await until(() => T.state === 'playing');
   const toward = to => {                                         // the first step of the shortest way there
     const far = new Map([[`${to.x},${to.y}`, 0]]), queue = [[to.x, to.y]];
     for (const [x, y] of queue) for (const [dx, dy] of T.DIRS) { const spot = `${x + dx},${y + dy}`; if (T.open(x + dx, y + dy) && !far.has(spot)) { far.set(spot, far.get(`${x},${y}`) + 1); queue.push([x + dx, y + dy]); } }

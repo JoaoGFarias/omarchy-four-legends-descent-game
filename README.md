@@ -33,7 +33,7 @@ It then appears in Game Vibes as **Four Legends: Descent**.
 | Mouse | Click throws, right click steps |
 | Z | Wait a turn |
 | T | The run of the day, on the title |
-| G | Give up, when paused |
+| G | Give up, when paused (press twice) |
 | L | Look around: the arrows go over the hall without spending a turn, and every square shows its name, such as E6. Space aims there |
 | K | Look at the next enemy, nearest first |
 | I | Read out where things stand |
