@@ -2751,7 +2751,7 @@ const has = relic => g.relics.includes(relic);
 const SPOTS = Array.from({ length: W * H }, (_, i) => [i % W, Math.floor(i / W)]);
 const inside = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
 const tileAt = (x, y) => (inside(x, y) ? g.tiles[y * W + x] : 'wall');
-const covers = (f, x, y) => (f.kind === 'fafnir' ? Math.abs(x - f.x) <= 1 && y <= 1 : f.x === x && f.y === y);
+const covers = (foe, x, y) => (foe.kind === 'fafnir' ? Math.abs(x - foe.x) <= 1 && y <= 1 : foe.x === x && foe.y === y);
 const foeAt = (x, y) => g.foes.find(f => covers(f, x, y));
 const isHero = (x, y) => g.hero.x === x && g.hero.y === y;
 const open = (x, y) => tileAt(x, y) === 'floor';
@@ -2768,7 +2768,7 @@ const luck = () => {
   return g.dice / 2147483647;
 };
 
-const n = k => Math.floor(luck() * k);
+const roll = k => Math.floor(luck() * k);
 
 function newRun(who, level, seed) {
   const hearts = HEROES[who].hp + (level ? 0 : 3);
@@ -2818,10 +2818,10 @@ function nextFloor() {
       for (const c of [x, W - 1 - x])
         if (under(1.5, Math.hypot(c - 6, y - 7)) && !(boss && y < 3 && Math.abs(c - 6) < 3)) g.tiles[y * W + c] = kind;
     };
-    for (let i = 0; i < 3; i++) both(1 + n(5), 1 + n(6), 'pillar');
-    for (let i = 0; i < 1 + n(2); i++) both(1 + n(5), 1 + n(6), 'bumper');
-    if (!boss) both(6, 2 + n(3), under(luck(), 0.6) ? 'bumper' : 'pillar');
-    for (let i = 0; i < 1 + Math.floor(g.floor / 3); i++) both(n(6), 1 + n(7), 'fire');
+    for (let i = 0; i < 3; i++) both(1 + roll(5), 1 + roll(6), 'pillar');
+    for (let i = 0; i < 1 + roll(2); i++) both(1 + roll(5), 1 + roll(6), 'bumper');
+    if (!boss) both(6, 2 + roll(3), under(luck(), 0.6) ? 'bumper' : 'pillar');
+    for (let i = 0; i < 1 + Math.floor(g.floor / 3); i++) both(roll(6), 1 + roll(7), 'fire');
     const seen = new Set();
     const queue = [[6, 7]];
     while (queue.length) {
@@ -2837,13 +2837,16 @@ function nextFloor() {
     if (seen.size === g.tiles.filter(t => t === 'floor').length) break;
   }
   g.foes = [];
-  for (const kind of [...PACKS[g.floor - 1][n(PACKS[g.floor - 1].length)], ...(g.level === 2 ? [g.floor % 2 ? 'draugr' : 'archer'] : [])]) {
+  for (const kind of [
+    ...PACKS[g.floor - 1][roll(PACKS[g.floor - 1].length)],
+    ...(g.level === 2 ? [g.floor % 2 ? 'draugr' : 'archer'] : []),
+  ]) {
     let x = 6;
     let y = 0;
     if (kind !== 'fafnir')
       do {
-        x = n(W);
-        y = n(6);
+        x = roll(W);
+        y = roll(6);
       } while (!open(x, y) || foeAt(x, y) || Math.abs(x - 6) + Math.abs(y - 7) < 5);
     g.foes.push({
       id: nextId++,
@@ -2873,12 +2876,12 @@ function flight(angle, bonus = 0) {
   let caught = false;
   const reach = REACH + (g.who === 2 ? 5 : 0) + (has('gungnir') ? 6 : 0);
   const most = me().bounce + (has('gungnir') ? 2 : 0);
-  const s = 0.05;
+  const stride = 0.05;
   const points = [{ x, y, d: 0, power }];
   const hits = [];
   const hp = new Map(g.foes.map(f => [f.id, f.hp]));
   const rest = new Map();
-  let d = 0;
+  let flown = 0;
   const bounce = (nx, ny) => {
     const k = Math.min(0, dx * nx + dy * ny);
     dx -= 2 * k * nx;
@@ -2887,12 +2890,12 @@ function flight(angle, bonus = 0) {
   const turn = (kind, extra) => {
     bounces++;
     power += extra;
-    points.push({ x, y, d, power, kind });
+    points.push({ x, y, d: flown, power, kind });
   };
-  while (under(d, reach) && bounces <= most) {
-    d += s;
-    x += dx * s;
-    y += dy * s;
+  while (under(flown, reach) && bounces <= most) {
+    flown += stride;
+    x += dx * stride;
+    y += dy * stride;
     const home = Math.hypot(x - g.hero.x, y - g.hero.y);
     if (under(0.6, home)) left = true;
     else if (left && bounces && under(home, 0.42)) {
@@ -2940,56 +2943,56 @@ function flight(angle, bonus = 0) {
           }
         }
       }
-    for (const f of g.foes) {
-      if (hp.get(f.id) <= 0 || under(d - 0.4, rest.get(f.id) ?? -9)) continue;
-      const big = f.kind === 'fafnir';
-      const fy = big ? 0.1 : f.y;
-      const edge = (big ? 1.25 : f.kind === 'troll' || KIND[f.kind].boss ? 0.46 : 0.38) + R;
-      const ox = x - f.x;
+    for (const foe of g.foes) {
+      if (hp.get(foe.id) <= 0 || under(flown - 0.4, rest.get(foe.id) ?? -9)) continue;
+      const big = foe.kind === 'fafnir';
+      const fy = big ? 0.1 : foe.y;
+      const edge = (big ? 1.25 : foe.kind === 'troll' || KIND[foe.kind].boss ? 0.46 : 0.38) + R;
+      const ox = x - foe.x;
       const oy = y - fy;
       const far = Math.hypot(ox, oy);
       if (!under(far, edge)) continue;
-      const blocked = f.kind === 'shield' && power < 2 && !has('aegis');
-      const dealt = blocked ? 0 : Math.min(power, hp.get(f.id));
-      hp.set(f.id, hp.get(f.id) - dealt);
-      rest.set(f.id, d);
-      hits.push({ id: f.id, dealt, left: hp.get(f.id), power, d, x: f.x, y: big ? 1 : f.y });
-      if (hp.get(f.id) > 0) {
+      const blocked = foe.kind === 'shield' && power < 2 && !has('aegis');
+      const dealt = blocked ? 0 : Math.min(power, hp.get(foe.id));
+      hp.set(foe.id, hp.get(foe.id) - dealt);
+      rest.set(foe.id, flown);
+      hits.push({ id: foe.id, dealt, left: hp.get(foe.id), power, d: flown, x: foe.x, y: big ? 1 : foe.y });
+      if (hp.get(foe.id) > 0) {
         bounce(ox / far, oy / far);
         turn('foe', 1);
       } else power++;
     }
   }
-  points.push({ x, y, d, power });
+  points.push({ x, y, d: flown, power });
   if (has('ravens') && new Set(hits.filter(h => h.dealt).map(h => h.id)).size > 1) caught = true;
   const far = i => Math.hypot((i % W) - x, Math.floor(i / W) - y);
   const free = [...g.tiles.keys()].filter(
     i => open(i % W, Math.floor(i / W)) && !g.foes.some(f => f.kind === 'fafnir' && covers(f, i % W, Math.floor(i / W))),
   );
   const land = free.sort((a, b) => far(a) - far(b))[0];
-  return { points, hits, caught, land: caught ? null : { x: land % W, y: Math.floor(land / W) }, length: d };
+  return { points, hits, caught, land: caught ? null : { x: land % W, y: Math.floor(land / W) }, length: flown };
 }
 
 // ---- Rules: turns --------------------------------------------------------------------------------
 // Everything that happens is pushed onto the list `told`, for the drawing to act out.
 let told;
 let felled;
-function hurtFoe(f, dealt, power = 1) {
-  dealt = Math.min(dealt, f.hp);
-  f.hp -= dealt;
+function hurtFoe(foe, dealt, power = 1) {
+  dealt = Math.min(dealt, foe.hp);
+  foe.hp -= dealt;
   g.bestHit = Math.max(g.bestHit, power);
-  told.push({ type: 'hurt', id: f.id, dealt, left: f.hp, power });
-  if (f.hp > 0 && power > 3 && has('medusa')) {
-    f.stun = 2;
-    f.plan = null;
+  told.push({ type: 'hurt', id: foe.id, dealt, left: foe.hp, power });
+  if (foe.hp > 0 && power > 3 && has('medusa')) {
+    foe.stun = 2;
+    foe.plan = null;
   }
-  if (f.hp <= 0) {
-    g.foes = g.foes.filter(o => o !== f);
+  if (foe.hp <= 0) {
+    g.foes = g.foes.filter(o => o !== foe);
     felled++;
     g.kills++;
-    const points = KIND[f.kind].worth * power;
+    const points = KIND[foe.kind].worth * power;
     g.score += points;
-    told.push({ type: 'die', id: f.id, points, x: f.x, y: f.y, power, last: !g.foes.length });
+    told.push({ type: 'die', id: foe.id, points, x: foe.x, y: foe.y, power, last: !g.foes.length });
   }
 }
 
@@ -3008,28 +3011,28 @@ function hurtHero(dealt, by) {
 }
 
 // Knock an enemy along: walls hurt it, bumpers fling it back, others are sent on, fire swallows it.
-function slide(f, dx, dy, distance, chain = 0) {
-  if (f.kind === 'fafnir') return;
-  if (f.kind === 'troll' || KIND[f.kind].boss) distance = Math.min(distance, 1);
-  const path = [[f.x, f.y]];
+function slide(foe, dx, dy, distance, chain = 0) {
+  if (foe.kind === 'fafnir') return;
+  if (foe.kind === 'troll' || KIND[foe.kind].boss) distance = Math.min(distance, 1);
+  const path = [[foe.x, foe.y]];
   const tell = () => {
-    if (path.length > 1) told.push({ type: 'slide', id: f.id, path: path.splice(0, path.length, [f.x, f.y]) });
+    if (path.length > 1) told.push({ type: 'slide', id: foe.id, path: path.splice(0, path.length, [foe.x, foe.y]) });
   };
   while (distance > 0) {
-    const x = f.x + dx;
-    const y = f.y + dy;
+    const x = foe.x + dx;
+    const y = foe.y + dy;
     const kind = tileAt(x, y);
     const other = foeAt(x, y);
     if (kind === 'wall' || kind === 'pillar') {
       tell();
-      hurtFoe(f, 1 + chain, 1 + chain);
+      hurtFoe(foe, 1 + chain, 1 + chain);
       return;
     }
     if (kind === 'bumper') {
       tell();
       told.push({ type: 'ping', x, y });
-      hurtFoe(f, 1 + chain, 1 + chain);
-      if (f.hp <= 0 || ++chain > 4) return;
+      hurtFoe(foe, 1 + chain, 1 + chain);
+      if (foe.hp <= 0 || ++chain > 4) return;
       dx = -dx;
       dy = -dy;
       distance = Math.max(distance, 2);
@@ -3037,36 +3040,36 @@ function slide(f, dx, dy, distance, chain = 0) {
     }
     if (other) {
       tell();
-      hurtFoe(f, 1 + chain, 1 + chain);
+      hurtFoe(foe, 1 + chain, 1 + chain);
       hurtFoe(other, 1 + chain, 1 + chain);
       if (other.hp > 0) slide(other, dx, dy, distance, chain + 1);
       return;
     }
     if (isHero(x, y)) break;
-    f.x = x;
-    f.y = y;
+    foe.x = x;
+    foe.y = y;
     path.push([x, y]);
     distance--;
     if (kind === 'fire') {
       tell();
       told.push({ type: 'burn', x, y });
-      if (KIND[f.kind].boss) {
-        hurtFoe(f, 3, 2 + chain);
-        if (f.hp > 0) {
-          f.x -= dx;
-          f.y -= dy;
+      if (KIND[foe.kind].boss) {
+        hurtFoe(foe, 3, 2 + chain);
+        if (foe.hp > 0) {
+          foe.x -= dx;
+          foe.y -= dy;
           told.push({
             type: 'slide',
-            id: f.id,
+            id: foe.id,
             path: [
               [x, y],
-              [f.x, f.y],
+              [foe.x, foe.y],
             ],
           });
         }
         return;
       } // too big to swallow
-      hurtFoe(f, f.hp, 2 + chain);
+      hurtFoe(foe, foe.hp, 2 + chain);
       if (has('ember')) for (const o of [...g.foes]) if (Math.max(Math.abs(o.x - x), Math.abs(o.y - y)) <= 1) hurtFoe(o, 2, 2);
       return;
     }
@@ -3075,23 +3078,23 @@ function slide(f, dx, dy, distance, chain = 0) {
 }
 
 // The squares a foe's prepared blow will land on, worked out from where it stands now.
-function threat(f) {
-  const p = f.plan;
-  if (!p) return [];
-  if (p.cells) return p.cells;
-  if (f.kind === 'troll' || f.kind === 'grendel')
+function threat(foe) {
+  const plan = foe.plan;
+  if (!plan) return [];
+  if (plan.cells) return plan.cells;
+  if (foe.kind === 'troll' || foe.kind === 'grendel')
     return [-1, 0, 1]
-      .flatMap(dy => [-1, 0, 1].map(dx => [f.x + dx, f.y + dy]))
-      .filter(([x, y]) => (x !== f.x || y !== f.y) && inside(x, y) && tileAt(x, y) !== 'pillar');
+      .flatMap(dy => [-1, 0, 1].map(dx => [foe.x + dx, foe.y + dy]))
+      .filter(([x, y]) => (x !== foe.x || y !== foe.y) && inside(x, y) && tileAt(x, y) !== 'pillar');
   const cells = [];
-  const far = f.kind === 'archer' || f.kind === 'cyclops' ? 20 : f.kind === 'wolf' ? 2 : 1;
+  const far = foe.kind === 'archer' || foe.kind === 'cyclops' ? 20 : foe.kind === 'wolf' ? 2 : 1;
   for (let k = 1; k <= far; k++) {
-    const x = f.x + p.dx * k;
-    const y = f.y + p.dy * k;
+    const x = foe.x + plan.dx * k;
+    const y = foe.y + plan.dy * k;
     const kind = tileAt(x, y);
     if (kind === 'wall' || kind === 'pillar' || kind === 'bumper') break;
     cells.push([x, y]);
-    if (f.kind === 'archer' && (foeAt(x, y) || isHero(x, y))) break;
+    if (foe.kind === 'archer' && (foeAt(x, y) || isHero(x, y))) break;
   }
   return cells;
 }
@@ -3114,63 +3117,64 @@ function steps(to = [[g.hero.x, g.hero.y]]) {
   return far;
 }
 
-function prepare(f) {
-  const dx = g.hero.x - f.x;
-  const dy = g.hero.y - f.y;
+function prepare(foe) {
+  const dx = g.hero.x - foe.x;
+  const dy = g.hero.y - foe.y;
   const flat = dx === 0 || dy === 0;
-  if (f.kind === 'troll' || f.kind === 'grendel') return Math.max(Math.abs(dx), Math.abs(dy)) === 1 ? { slam: true } : null;
+  if (foe.kind === 'troll' || foe.kind === 'grendel') return Math.max(Math.abs(dx), Math.abs(dy)) === 1 ? { slam: true } : null;
   if (!flat) return null;
   const plan = { dx: Math.sign(dx), dy: Math.sign(dy) };
-  const seen = threat({ ...f, plan }).some(([x, y]) => isHero(x, y));
+  const seen = threat({ ...foe, plan }).some(([x, y]) => isHero(x, y));
   return seen ? plan : null;
 }
 
 function foePhase() {
-  for (const f of [...g.foes]) {
-    if (!g.foes.includes(f) || g.over) continue;
-    if (f.stun) {
-      f.stun--;
+  for (const foe of [...g.foes]) {
+    if (!g.foes.includes(foe) || g.over) continue;
+    if (foe.stun) {
+      foe.stun--;
       continue;
     }
-    if (f.plan) {
-      const cells = threat(f);
+    if (foe.plan) {
+      const cells = threat(foe);
       const hitHero = cells.some(([x, y]) => isHero(x, y));
-      f.plan = null;
-      told.push({ type: 'strike', id: f.id, cells, kind: f.kind });
-      if (hitHero) hurtHero(KIND[f.kind].hit, f.kind);
-      for (const o of [...g.foes]) if (cells.some(([x, y]) => covers(o, x, y))) hurtFoe(o, KIND[f.kind].hit, 2);
-      if (f.kind !== 'fafnir') continue;
+      foe.plan = null;
+      told.push({ type: 'strike', id: foe.id, cells, kind: foe.kind });
+      if (hitHero) hurtHero(KIND[foe.kind].hit, foe.kind);
+      for (const o of [...g.foes]) if (cells.some(([x, y]) => covers(o, x, y))) hurtFoe(o, KIND[foe.kind].hit, 2);
+      if (foe.kind !== 'fafnir') continue;
     }
-    if (f.kind === 'fafnir') {
-      f.turn = (f.turn ?? 0) + 1;
-      f.plan = f.turn % [2, 5, 99][g.level] === 0 ? null : dragonPlan(f);
+    if (foe.kind === 'fafnir') {
+      foe.turn = (foe.turn ?? 0) + 1;
+      foe.plan = foe.turn % [2, 5, 99][g.level] === 0 ? null : dragonPlan(foe);
       continue;
     } // he draws breath now and then
-    f.plan = prepare(f);
-    for (let k = 0; k < KIND[f.kind].steps && !f.plan; k++) {
+    foe.plan = prepare(foe);
+    for (let k = 0; k < KIND[foe.kind].steps && !foe.plan; k++) {
       // An archer makes for the nearest square to shoot from, and the others for the hero.
-      const far = f.kind === 'archer' ? steps(SPOTS.filter(([x, y]) => open(x, y) && !foeAt(x, y) && prepare({ ...f, x, y }))) : steps();
+      const far =
+        foe.kind === 'archer' ? steps(SPOTS.filter(([x, y]) => open(x, y) && !foeAt(x, y) && prepare({ ...foe, x, y }))) : steps();
       const rank = (x, y) => far.get(y * W + x) ?? 50;
-      const ways = DIRS.map(([dx, dy]) => [f.x + dx, f.y + dy])
+      const ways = DIRS.map(([dx, dy]) => [foe.x + dx, foe.y + dy])
         .filter(([x, y]) => open(x, y) && !foeAt(x, y) && !isHero(x, y))
         .sort((a, b) => rank(...a) - rank(...b));
-      if (!ways.length || rank(...ways[0]) > rank(f.x, f.y)) break;
-      const from = [f.x, f.y];
-      [f.x, f.y] = ways[0];
-      told.push({ type: 'slide', id: f.id, path: [from, ways[0]], walk: true });
-      f.plan = prepare(f);
+      if (!ways.length || rank(...ways[0]) > rank(foe.x, foe.y)) break;
+      const from = [foe.x, foe.y];
+      [foe.x, foe.y] = ways[0];
+      told.push({ type: 'slide', id: foe.id, path: [from, ways[0]], walk: true });
+      foe.plan = prepare(foe);
     }
   }
 }
 
-function dragonPlan(f) {
+function dragonPlan(dragon) {
   const cells = [];
-  const turn = f.turn % 4;
+  const turn = dragon.turn % 4;
   if (turn === 3 && g.foes.length < 2 + g.level) {
     for (const x of [1, W - 2]) {
       const y = [2, 3, 1, 4].find(r => open(x, r) && !foeAt(x, r) && !isHero(x, r));
       if (y !== undefined) {
-        const kind = f.hp < 8 ? 'archer' : 'draugr';
+        const kind = dragon.hp < 8 ? 'archer' : 'draugr';
         const foe = { id: nextId++, kind, x, y, hp: KIND[kind].hp, plan: null, stun: 1 };
         g.foes.push(foe);
         told.push({ type: 'rise', id: foe.id });
@@ -3185,7 +3189,7 @@ function dragonPlan(f) {
   }
   const lean = g.hero.x > 6 ? -1 : 1; // two wide: there is always a side to step to
   for (const x of [g.hero.x, g.hero.x + lean])
-    for (let y = 0; y < H; y++) if (!covers(f, x, y) && tileAt(x, y) !== 'pillar') cells.push([x, y]);
+    for (let y = 0; y < H; y++) if (!covers(dragon, x, y) && tileAt(x, y) !== 'pillar') cells.push([x, y]);
   return { cells };
 }
 
@@ -3203,22 +3207,22 @@ function act(order) {
     const runs = [flight(order.throw, bonus)];
     g.charged = false;
     if (twin) runs.push(flight(order.throw + 0.35, bonus));
-    runs.forEach((f, n) => {
-      told.push({ type: 'throw', flight: f, twin: n > 0 });
+    runs.forEach((thrown, n) => {
+      told.push({ type: 'throw', flight: thrown, twin: n > 0 });
       const sparks = new Set();
-      for (const h of f.hits) {
-        const foe = g.foes.find(o => o.id === h.id);
+      for (const hit of thrown.hits) {
+        const foe = g.foes.find(o => o.id === hit.id);
         if (foe) {
-          if (h.dealt) hurtFoe(foe, h.dealt, h.power);
+          if (hit.dealt) hurtFoe(foe, hit.dealt, hit.power);
           else told.push({ type: 'clang', id: foe.id });
-          told.at(-1).d ??= h.d;
-          if (h.dealt && has('storm')) sparks.add(h);
+          told.at(-1).d ??= hit.d;
+          if (hit.dealt && has('storm')) sparks.add(hit);
         }
       }
-      for (const h of sparks) {
-        const near = g.foes.filter(o => o.id !== h.id && Math.max(Math.abs(o.x - h.x), Math.abs(o.y - h.y)) <= 2)[0];
+      for (const hit of sparks) {
+        const near = g.foes.filter(o => o.id !== hit.id && Math.max(Math.abs(o.x - hit.x), Math.abs(o.y - hit.y)) <= 2)[0];
         if (near) {
-          told.push({ type: 'arc', from: [h.x, h.y], to: [near.x, near.y] });
+          told.push({ type: 'arc', from: [hit.x, hit.y], to: [near.x, near.y] });
           hurtFoe(near, 1, 2);
         }
       }
@@ -3261,7 +3265,7 @@ function act(order) {
       const bag = RELICS.filter(r => !has(r));
       deal(g.floor + 50);
       g.picks = [];
-      while (g.picks.length < 3 && bag.length) g.picks.push(bag.splice(n(bag.length), 1)[0]);
+      while (g.picks.length < 3 && bag.length) g.picks.push(bag.splice(roll(bag.length), 1)[0]);
     }
     told.push({ type: 'clear' });
   }
@@ -3327,7 +3331,7 @@ const placeOf = (x, y) => 'ABCDEFGHIJKLM'[x] + (y + 1);
 // The one after `at` in a list that goes round, or the first if `at` isn't in it.
 const nextOf = (list, at) => list[(list.indexOf(at) + 1) % list.length];
 
-const stepsTo = f => Math.abs(f.x - g.hero.x) + Math.abs(f.y - g.hero.y);
+const stepsTo = foe => Math.abs(foe.x - g.hero.x) + Math.abs(foe.y - g.hero.y);
 const nearestFirst = () => [...g.foes].sort((a, b) => stepsTo(a) - stepsTo(b));
 // Every square about to be struck, who is about to strike the hero, and where beside the hero nothing will land.
 const struckNext = () => new Set(g.foes.flatMap(threat).map(([x, y]) => y * W + x));
@@ -3566,60 +3570,60 @@ const pz = y => y - (H - 1) / 2;
 const spot = (x, y, up = 0) => new THREE.Vector3(px(x), up, pz(y));
 const css = color => `#${new THREE.Color(color).getHexString()}`;
 function paint(brush) {
-  const c = document.createElement('canvas');
-  c.width = c.height = 128;
-  brush(c.getContext('2d'));
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 4;
-  return t;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 128;
+  brush(canvas.getContext('2d'));
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  return texture;
 }
 
-function lavaPaint(c) {
+function lavaPaint(ink) {
   // dark crust, cracked over the glow
-  c.fillStyle = css(mix(PALETTE.orange, PALETTE.yellow, 0.35));
-  c.fillRect(0, 0, 128, 128);
-  c.fillStyle = css(mix(PALETTE.red, '#000000', 0.72));
+  ink.fillStyle = css(mix(PALETTE.orange, PALETTE.yellow, 0.35));
+  ink.fillRect(0, 0, 128, 128);
+  ink.fillStyle = css(mix(PALETTE.red, '#000000', 0.72));
   for (let y = 0; y < 4; y++)
     for (let x = 0; x < 4; x++) {
-      c.beginPath();
+      ink.beginPath();
       for (let k = 0; k < 7; k++) {
         const a = (k / 7) * TAU;
         const r = 11 + chance(x * 9 + y * 31 + k) * 6;
-        c.lineTo(x * 32 + 16 + (y % 2) * 8 - 4 + Math.cos(a) * r, y * 32 + 16 + Math.sin(a) * r);
+        ink.lineTo(x * 32 + 16 + (y % 2) * 8 - 4 + Math.cos(a) * r, y * 32 + 16 + Math.sin(a) * r);
       }
-      c.fill();
+      ink.fill();
     }
 }
 
-function markPaint(c) {
+function markPaint(ink) {
   // a warning: bright edge, slanted bars
   const loud = css(mix(PALETTE.red, DARK ? '#ffffff' : '#000000', DARK ? 0.3 : 0.05));
-  c.save();
-  c.beginPath();
-  c.rect(8, 8, 112, 112);
-  c.clip();
-  c.globalAlpha = 0.3;
-  c.fillStyle = loud;
-  c.fillRect(0, 0, 128, 128);
-  c.globalAlpha = 0.85;
-  c.strokeStyle = loud;
-  c.lineWidth = 11;
+  ink.save();
+  ink.beginPath();
+  ink.rect(8, 8, 112, 112);
+  ink.clip();
+  ink.globalAlpha = 0.3;
+  ink.fillStyle = loud;
+  ink.fillRect(0, 0, 128, 128);
+  ink.globalAlpha = 0.85;
+  ink.strokeStyle = loud;
+  ink.lineWidth = 11;
   for (let k = -128; k < 128; k += 32) {
-    c.beginPath();
-    c.moveTo(k, 128);
-    c.lineTo(k + 128, 0);
-    c.stroke();
+    ink.beginPath();
+    ink.moveTo(k, 128);
+    ink.lineTo(k + 128, 0);
+    ink.stroke();
   }
-  c.restore();
-  c.strokeStyle = loud;
-  c.lineWidth = 9;
-  c.strokeRect(9, 9, 110, 110);
+  ink.restore();
+  ink.strokeStyle = loud;
+  ink.lineWidth = 9;
+  ink.strokeRect(9, 9, 110, 110);
 }
 
 let bolt;
-let G;
-let M;
+let shapes;
+let surfaces;
 let hall;
 let lavas = [];
 let flames = [];
@@ -3633,7 +3637,7 @@ let stepRing;
 let eyeRing;
 function materials() {
   const flat = geometry => geometry.rotateX(-Math.PI / 2);
-  G = {
+  shapes = {
     cone: new THREE.ConeGeometry(1, 1, 7),
     ball: new THREE.IcosahedronGeometry(1, 1),
     smooth: new THREE.SphereGeometry(1, 16, 12),
@@ -3673,7 +3677,7 @@ function materials() {
     mark: flat(new THREE.PlaneGeometry(0.92, 0.92)),
     tile: new THREE.BoxGeometry(0.96, 0.3, 0.96),
   };
-  M = {
+  surfaces = {
     steel: new THREE.MeshStandardMaterial({ color: mix(PALETTE.foreground, '#ffffff', 0.6), roughness: 0.3, metalness: 0.35 }),
     gold: new THREE.MeshStandardMaterial({
       color: mix(PALETTE.yellow, '#ffffff', 0.1),
@@ -3733,36 +3737,44 @@ function drawFloor() {
       const kind = g.tiles[y * W + x];
       const n = k => chance((y * W + x) * 7 + k + g.floor * 31);
       if (kind === 'fire') {
-        put(hall, G.tile, M.crust, px(x), -0.42, pz(y), false);
-        const l = put(hall, G.mark, M.lava, px(x), -0.14, pz(y), false);
+        put(hall, shapes.tile, surfaces.crust, px(x), -0.42, pz(y), false);
+        const l = put(hall, shapes.mark, surfaces.lava, px(x), -0.14, pz(y), false);
         lavas.push(l);
         for (let k = 0; k < 3; k++)
-          solid(hall, G.stone, M.crust, px(x) + n(k) * 0.7 - 0.35, -0.13, pz(y) + n(k + 4) * 0.7 - 0.35, 0.07 + n(k + 8) * 0.06);
+          solid(
+            hall,
+            shapes.stone,
+            surfaces.crust,
+            px(x) + n(k) * 0.7 - 0.35,
+            -0.13,
+            pz(y) + n(k + 4) * 0.7 - 0.35,
+            0.07 + n(k + 8) * 0.06,
+          );
         continue;
       }
-      put(hall, G.tile, floors[Math.floor(n(1) * 3)], px(x), -0.15 - n(2) * 0.02, pz(y), false);
+      put(hall, shapes.tile, floors[Math.floor(n(1) * 3)], px(x), -0.15 - n(2) * 0.02, pz(y), false);
       if (kind === 'pillar') {
-        solid(hall, G.box, stone, px(x), 0.08, pz(y), 0.9, 0.16, 0.9);
-        solid(hall, G.rod, high, px(x), 0.55, pz(y), 0.33, 0.8, 0.33);
-        solid(hall, G.box, stone, px(x), 1, pz(y), 0.86, 0.18, 0.86);
-        solid(hall, G.box, glow, px(x), 0.55, pz(y) + 0.33, 0.07, 0.4, 0.03);
+        solid(hall, shapes.box, stone, px(x), 0.08, pz(y), 0.9, 0.16, 0.9);
+        solid(hall, shapes.rod, high, px(x), 0.55, pz(y), 0.33, 0.8, 0.33);
+        solid(hall, shapes.box, stone, px(x), 1, pz(y), 0.86, 0.18, 0.86);
+        solid(hall, shapes.box, glow, px(x), 0.55, pz(y) + 0.33, 0.07, 0.4, 0.03);
       }
       if (kind === 'bumper') {
         const b = new THREE.Group();
         b.position.set(px(x), 0, pz(y));
         hall.add(b);
-        solid(b, G.rod, M.dark, 0, 0.14, 0, 0.36, 0.28, 0.36);
-        put(b, G.ring, M.bump, 0, 0.3, 0);
-        solid(b, G.smooth, M.cap, 0, 0.34, 0, 0.3, 0.16, 0.3);
-        solid(b, G.smooth, M.bump, 0, 0.48, 0, 0.09);
+        solid(b, shapes.rod, surfaces.dark, 0, 0.14, 0, 0.36, 0.28, 0.36);
+        put(b, shapes.ring, surfaces.bump, 0, 0.3, 0);
+        solid(b, shapes.smooth, surfaces.cap, 0, 0.34, 0, 0.3, 0.16, 0.3);
+        solid(b, shapes.smooth, surfaces.bump, 0, 0.48, 0, 0.09);
         b.userData.pop = 0;
         bumps.set(y * W + x, b);
       }
     }
   // The walls, with shields and torches, and rock running off into the dark.
   const side = (x, z, w, d, h) => {
-    solid(hall, G.box, stone, x, h / 2 - 0.3, z, w, h, d);
-    solid(hall, G.box, high, x, h - 0.26, z, w + 0.12, 0.12, d + 0.12);
+    solid(hall, shapes.box, stone, x, h / 2 - 0.3, z, w, h, d);
+    solid(hall, shapes.box, high, x, h - 0.26, z, w + 0.12, 0.12, d + 0.12);
   };
   side(0, -H / 2 - 0.35, W + 1.4, 0.7, 1.7);
   side(0, H / 2 + 0.25, W + 1.4, 0.5, 0.55);
@@ -3772,16 +3784,16 @@ function drawFloor() {
     const z = -H / 2 + 0.06;
     if (g.floor === 9 && Math.abs(i - 3) < 1) continue;
     if (i % 2) {
-      const s = solid(hall, G.rod, [M.trim, M.shield, M.moss][i % 3], x, 0.78, z, 0.3, 0.07, 0.3);
+      const s = solid(hall, shapes.rod, [surfaces.trim, surfaces.shield, surfaces.moss][i % 3], x, 0.78, z, 0.3, 0.07, 0.3);
       s.rotation.x = Math.PI / 2;
-      solid(hall, G.smooth, M.gold, x, 0.78, z + 0.05, 0.09);
+      solid(hall, shapes.smooth, surfaces.gold, x, 0.78, z + 0.05, 0.09);
     } else {
-      solid(hall, G.rod, M.wood, x, 0.7, z + 0.05, 0.045, 0.5, 0.045).rotation.x = 0.25;
-      const f = solid(hall, G.cone, M.flame, x, 1.13, z + 0.12, 0.1, 0.34, 0.1);
+      solid(hall, shapes.rod, surfaces.wood, x, 0.7, z + 0.05, 0.045, 0.5, 0.045).rotation.x = 0.25;
+      const f = solid(hall, shapes.cone, surfaces.flame, x, 1.13, z + 0.12, 0.1, 0.34, 0.1);
       flames.push(f);
     }
   }
-  const rock = new THREE.InstancedMesh(G.stone, deep, 150);
+  const rock = new THREE.InstancedMesh(shapes.stone, deep, 150);
   const o = new THREE.Object3D();
   for (let i = 0; i < 150; i++) {
     const a = chance(i + 5) * TAU;
@@ -3797,7 +3809,7 @@ function drawFloor() {
   if (g.floor > 6)
     for (const s of [-1, 1])
       for (let i = 0; i < 6; i++) {
-        const l = put(hall, G.mark, M.lava, s * (W / 2 + 1.6 + chance(i) * 2), -0.75, (i - 2.5) * 1.8, false);
+        const l = put(hall, shapes.mark, surfaces.lava, s * (W / 2 + 1.6 + chance(i) * 2), -0.75, (i - 2.5) * 1.8, false);
         l.scale.set(1.2 + chance(i + 3), 1, 1.5);
         lavas.push(l);
       }
@@ -3806,140 +3818,142 @@ function drawFloor() {
 }
 
 function buildAxe(parent = scene) {
-  const a = new THREE.Group();
+  const axe = new THREE.Group();
   const spin = new THREE.Group();
   const kind = me().weapon;
-  a.add(spin);
-  a.visible = false;
-  a.userData.spin = spin;
-  a.userData.kind = kind;
-  parent.add(a);
+  axe.add(spin);
+  axe.visible = false;
+  axe.userData.spin = spin;
+  axe.userData.kind = kind;
+  parent.add(axe);
   if (kind === 'sword') {
-    solid(spin, G.box, M.steel, 0, 0.12, 0, 0.09, 0.72, 0.03);
-    solid(spin, G.cone, M.steel, 0, 0.53, 0, 0.05, 0.12, 0.02);
-    solid(spin, G.box, M.gold, 0, -0.26, 0, 0.32, 0.06, 0.07);
-    solid(spin, G.rod, M.wood, 0, -0.37, 0, 0.03, 0.2, 0.03);
-    solid(spin, G.smooth, M.gold, 0, -0.48, 0, 0.05);
-    return a;
+    solid(spin, shapes.box, surfaces.steel, 0, 0.12, 0, 0.09, 0.72, 0.03);
+    solid(spin, shapes.cone, surfaces.steel, 0, 0.53, 0, 0.05, 0.12, 0.02);
+    solid(spin, shapes.box, surfaces.gold, 0, -0.26, 0, 0.32, 0.06, 0.07);
+    solid(spin, shapes.rod, surfaces.wood, 0, -0.37, 0, 0.03, 0.2, 0.03);
+    solid(spin, shapes.smooth, surfaces.gold, 0, -0.48, 0, 0.05);
+    return axe;
   }
   if (kind === 'shield') {
-    solid(spin, G.rod, M.gold, 0, 0, 0, 0.32, 0.05, 0.32).rotation.x = Math.PI / 2;
-    solid(spin, G.rod, M.steel, 0, 0, 0, 0.26, 0.09, 0.26).rotation.x = Math.PI / 2;
-    solid(spin, G.smooth, M.gold, 0, 0, 0, 0.09);
-    return a;
+    solid(spin, shapes.rod, surfaces.gold, 0, 0, 0, 0.32, 0.05, 0.32).rotation.x = Math.PI / 2;
+    solid(spin, shapes.rod, surfaces.steel, 0, 0, 0, 0.26, 0.09, 0.26).rotation.x = Math.PI / 2;
+    solid(spin, shapes.smooth, surfaces.gold, 0, 0, 0, 0.09);
+    return axe;
   }
-  solid(spin, G.rod, M.wood, 0, 0, 0, 0.035, 0.75, 0.035);
+  solid(spin, shapes.rod, surfaces.wood, 0, 0, 0, 0.035, 0.75, 0.035);
   for (const s of [1, -1]) {
-    const b = put(spin, G.blade, M.steel, 0, 0.24, -0.02);
+    const b = put(spin, shapes.blade, surfaces.steel, 0, 0.24, -0.02);
     b.scale.x = s;
   }
-  solid(spin, G.smooth, M.gold, 0, 0.4, 0, 0.05);
-  a.visible = false;
-  a.userData.spin = spin;
-  parent.add(a);
-  return a;
+  solid(spin, shapes.smooth, surfaces.gold, 0, 0.4, 0, 0.05);
+  axe.visible = false;
+  axe.userData.spin = spin;
+  parent.add(axe);
+  return axe;
 }
 
 function man(parent, cloth, trim, head, k = 1) {
-  const p = new THREE.Group();
-  p.scale.setScalar(k);
-  parent.add(p);
-  put(p, G.robe, cloth);
-  solid(p, G.rod, trim, 0, 0.3, 0, 0.235, 0.07, 0.235);
-  solid(p, G.smooth, head, 0, 0.8, 0, 0.145);
-  return p;
+  const person = new THREE.Group();
+  person.scale.setScalar(k);
+  parent.add(person);
+  put(person, shapes.robe, cloth);
+  solid(person, shapes.rod, trim, 0, 0.3, 0, 0.235, 0.07, 0.235);
+  solid(person, shapes.smooth, head, 0, 0.8, 0, 0.145);
+  return person;
 }
 
-const horns = (p, material, size = 1) => {
-  for (const e of [-1, 1]) solid(p, G.cone, material, e * 0.19, 0.95, 0, 0.04 * size, 0.2 * size, 0.04 * size).rotation.z = -e * 0.5;
+const horns = (person, material, size = 1) => {
+  for (const e of [-1, 1])
+    solid(person, shapes.cone, material, e * 0.19, 0.95, 0, 0.04 * size, 0.2 * size, 0.04 * size).rotation.z = -e * 0.5;
 };
 
 function figure(kind) {
   const body = new THREE.Group();
   if (kind === 'hero') {
-    const p = man(body, M.hero, M.trim, M.skin, 1.12);
-    put(p, G.dome, M.steel, 0, 0.82, 0);
-    if (!g.who) horns(p, M.gold);
-    if (g.who === 1) solid(p, G.rod, M.gold, 0, 0.9, 0, 0.175, 0.07, 0.175);
+    const person = man(body, surfaces.hero, surfaces.trim, surfaces.skin, 1.12);
+    put(person, shapes.dome, surfaces.steel, 0, 0.82, 0);
+    if (!g.who) horns(person, surfaces.gold);
+    if (g.who === 1) solid(person, shapes.rod, surfaces.gold, 0, 0.9, 0, 0.175, 0.07, 0.175);
     if (g.who === 2) {
-      solid(p, G.box, M.eye, 0, 1.03, -0.03, 0.06, 0.2, 0.36);
-      for (const e of [-1, 1]) solid(p, G.cone, M.bone, e * 0.2, 0.92, -0.05, 0.05, 0.22, 0.03).rotation.z = -e * 0.9;
+      solid(person, shapes.box, surfaces.eye, 0, 1.03, -0.03, 0.06, 0.2, 0.36);
+      for (const e of [-1, 1]) solid(person, shapes.cone, surfaces.bone, e * 0.2, 0.92, -0.05, 0.05, 0.22, 0.03).rotation.z = -e * 0.9;
     }
     if (g.who === 3) {
-      solid(p, G.rod, M.fur, 0, 0.84, 0, 0.19, 0.08, 0.19);
-      solid(p, G.cone, M.gold, 0, 1.03, 0.05, 0.05, 0.16, 0.09);
+      solid(person, shapes.rod, surfaces.fur, 0, 0.84, 0, 0.19, 0.08, 0.19);
+      solid(person, shapes.cone, surfaces.gold, 0, 1.03, 0.05, 0.05, 0.16, 0.09);
     }
-    put(p, G.cape, M.gold, 0, 0.34, -0.03);
-    solid(p, G.rod, M.trim, -0.24, 0.42, 0.15, 0.2, 0.05, 0.2).rotation.x = Math.PI / 2;
-    solid(p, G.smooth, M.gold, -0.24, 0.42, 0.19, 0.06);
+    put(person, shapes.cape, surfaces.gold, 0, 0.34, -0.03);
+    solid(person, shapes.rod, surfaces.trim, -0.24, 0.42, 0.15, 0.2, 0.05, 0.2).rotation.x = Math.PI / 2;
+    solid(person, shapes.smooth, surfaces.gold, -0.24, 0.42, 0.19, 0.06);
   }
   if (kind === 'draugr') {
-    const p = man(body, M.grave, M.dark, M.bone);
-    put(p, G.dome, M.dark, 0, 0.84, -0.02);
-    for (const e of [-1, 1]) solid(p, G.smooth, M.eye, e * 0.055, 0.81, 0.13, 0.03);
-    solid(p, G.box, M.steel, 0.3, 0.6, 0.12, 0.06, 0.55, 0.03).rotation.z = -0.3;
+    const person = man(body, surfaces.grave, surfaces.dark, surfaces.bone);
+    put(person, shapes.dome, surfaces.dark, 0, 0.84, -0.02);
+    for (const e of [-1, 1]) solid(person, shapes.smooth, surfaces.eye, e * 0.055, 0.81, 0.13, 0.03);
+    solid(person, shapes.box, surfaces.steel, 0.3, 0.6, 0.12, 0.06, 0.55, 0.03).rotation.z = -0.3;
   }
   if (kind === 'archer') {
-    const p = man(body, M.bone, M.dark, M.bone, 0.95);
-    for (const e of [-1, 1]) solid(p, G.smooth, M.eye, e * 0.055, 0.82, 0.13, 0.03);
-    solid(p, G.cone, M.dark, 0, 1, -0.02, 0.19, 0.3, 0.19);
-    put(p, G.bow, M.wood, 0.16, 0.48, 0.24).rotation.z = -Math.PI * 0.55;
-    solid(p, G.rod, M.steel, 0, 0.5, 0.3, 0.015, 0.5, 0.015).rotation.x = Math.PI / 2;
+    const person = man(body, surfaces.bone, surfaces.dark, surfaces.bone, 0.95);
+    for (const e of [-1, 1]) solid(person, shapes.smooth, surfaces.eye, e * 0.055, 0.82, 0.13, 0.03);
+    solid(person, shapes.cone, surfaces.dark, 0, 1, -0.02, 0.19, 0.3, 0.19);
+    put(person, shapes.bow, surfaces.wood, 0.16, 0.48, 0.24).rotation.z = -Math.PI * 0.55;
+    solid(person, shapes.rod, surfaces.steel, 0, 0.5, 0.3, 0.015, 0.5, 0.015).rotation.x = Math.PI / 2;
   }
   if (kind === 'shield') {
-    const p = man(body, M.shield, M.dark, M.bone, 1.05);
-    put(p, G.dome, M.steel, 0, 0.82, 0);
-    solid(p, G.rod, M.steel, 0, 0.42, 0.28, 0.33, 0.06, 0.33).rotation.x = Math.PI / 2;
-    solid(p, G.rod, M.shield, 0, 0.42, 0.31, 0.25, 0.06, 0.25).rotation.x = Math.PI / 2;
-    solid(p, G.smooth, M.steel, 0, 0.42, 0.35, 0.09);
+    const person = man(body, surfaces.shield, surfaces.dark, surfaces.bone, 1.05);
+    put(person, shapes.dome, surfaces.steel, 0, 0.82, 0);
+    solid(person, shapes.rod, surfaces.steel, 0, 0.42, 0.28, 0.33, 0.06, 0.33).rotation.x = Math.PI / 2;
+    solid(person, shapes.rod, surfaces.shield, 0, 0.42, 0.31, 0.25, 0.06, 0.25).rotation.x = Math.PI / 2;
+    solid(person, shapes.smooth, surfaces.steel, 0, 0.42, 0.35, 0.09);
   }
   if (kind === 'wolf') {
-    solid(body, G.ball, M.fur, 0, 0.34, -0.05, 0.19, 0.2, 0.38);
-    solid(body, G.ball, M.fur, 0, 0.5, 0.3, 0.16, 0.16, 0.18);
-    solid(body, G.cone, M.fur, 0, 0.46, 0.5, 0.08, 0.24, 0.08).rotation.x = Math.PI / 2;
+    solid(body, shapes.ball, surfaces.fur, 0, 0.34, -0.05, 0.19, 0.2, 0.38);
+    solid(body, shapes.ball, surfaces.fur, 0, 0.5, 0.3, 0.16, 0.16, 0.18);
+    solid(body, shapes.cone, surfaces.fur, 0, 0.46, 0.5, 0.08, 0.24, 0.08).rotation.x = Math.PI / 2;
     for (const e of [-1, 1]) {
-      solid(body, G.cone, M.dark, e * 0.09, 0.68, 0.26, 0.05, 0.16, 0.04);
-      solid(body, G.smooth, M.eye, e * 0.08, 0.54, 0.43, 0.028);
-      for (const z of [-0.28, 0.16]) solid(body, G.rod, M.fur, e * 0.11, 0.13, z, 0.045, 0.28, 0.045);
+      solid(body, shapes.cone, surfaces.dark, e * 0.09, 0.68, 0.26, 0.05, 0.16, 0.04);
+      solid(body, shapes.smooth, surfaces.eye, e * 0.08, 0.54, 0.43, 0.028);
+      for (const z of [-0.28, 0.16]) solid(body, shapes.rod, surfaces.fur, e * 0.11, 0.13, z, 0.045, 0.28, 0.045);
     }
-    solid(body, G.cone, M.fur, 0, 0.46, -0.48, 0.08, 0.42, 0.08).rotation.x = -1.1;
+    solid(body, shapes.cone, surfaces.fur, 0, 0.46, -0.48, 0.08, 0.42, 0.08).rotation.x = -1.1;
   }
   if (kind === 'troll') {
-    solid(body, G.ball, M.moss, 0, 0.55, 0, 0.42, 0.5, 0.36);
-    solid(body, G.ball, M.moss, 0, 1.05, 0.12, 0.25, 0.23, 0.24);
+    solid(body, shapes.ball, surfaces.moss, 0, 0.55, 0, 0.42, 0.5, 0.36);
+    solid(body, shapes.ball, surfaces.moss, 0, 1.05, 0.12, 0.25, 0.23, 0.24);
     for (const e of [-1, 1]) {
-      solid(body, G.ball, M.moss, e * 0.42, 0.5, 0.12, 0.14, 0.36, 0.15);
-      solid(body, G.cone, M.bone, e * 0.1, 1, 0.34, 0.035, 0.16, 0.035);
-      solid(body, G.smooth, M.eye, e * 0.1, 1.12, 0.33, 0.035);
+      solid(body, shapes.ball, surfaces.moss, e * 0.42, 0.5, 0.12, 0.14, 0.36, 0.15);
+      solid(body, shapes.cone, surfaces.bone, e * 0.1, 1, 0.34, 0.035, 0.16, 0.035);
+      solid(body, shapes.smooth, surfaces.eye, e * 0.1, 1.12, 0.33, 0.035);
     }
-    solid(body, G.rod, M.wood, 0.52, 0.6, 0.3, 0.1, 0.9, 0.1).rotation.x = 0.5;
-    solid(body, G.stone, M.fur, 0.52, 1, 0.52, 0.2);
+    solid(body, shapes.rod, surfaces.wood, 0.52, 0.6, 0.3, 0.1, 0.9, 0.1).rotation.x = 0.5;
+    solid(body, shapes.stone, surfaces.fur, 0.52, 1, 0.52, 0.2);
   }
   if (kind === 'grendel') {
-    solid(body, G.ball, M.marsh, 0, 0.62, -0.02, 0.4, 0.5, 0.36);
-    solid(body, G.ball, M.marsh, 0, 1.08, 0.2, 0.25, 0.22, 0.25);
+    solid(body, shapes.ball, surfaces.marsh, 0, 0.62, -0.02, 0.4, 0.5, 0.36);
+    solid(body, shapes.ball, surfaces.marsh, 0, 1.08, 0.2, 0.25, 0.22, 0.25);
     for (const e of [-1, 1]) {
-      solid(body, G.smooth, M.glow, e * 0.1, 1.13, 0.4, 0.055);
-      solid(body, G.ball, M.marsh, e * 0.46, 0.62, 0.18, 0.12, 0.42, 0.13).rotation.x = -0.5;
-      for (const k of [-1, 0, 1]) solid(body, G.cone, M.bone, e * 0.46 + k * 0.07, 0.3, 0.48, 0.028, 0.2, 0.028).rotation.x = 2;
-      solid(body, G.rod, M.marsh, e * 0.18, 0.12, 0, 0.1, 0.28, 0.1);
+      solid(body, shapes.smooth, surfaces.glow, e * 0.1, 1.13, 0.4, 0.055);
+      solid(body, shapes.ball, surfaces.marsh, e * 0.46, 0.62, 0.18, 0.12, 0.42, 0.13).rotation.x = -0.5;
+      for (const k of [-1, 0, 1]) solid(body, shapes.cone, surfaces.bone, e * 0.46 + k * 0.07, 0.3, 0.48, 0.028, 0.2, 0.028).rotation.x = 2;
+      solid(body, shapes.rod, surfaces.marsh, e * 0.18, 0.12, 0, 0.1, 0.28, 0.1);
     }
     for (let i = 0; i < 6; i++)
-      solid(body, G.cone, M.spine, 0, 0.85 + 0.09 * i - (i > 3 ? 0.05 * i : 0), -0.36 + i * 0.05, 0.06, 0.24, 0.06).rotation.x = -0.8;
-    for (const k of [-1, 1]) solid(body, G.cone, M.bone, k * 0.07, 0.93, 0.4, 0.025, 0.12, 0.025).rotation.x = Math.PI;
+      solid(body, shapes.cone, surfaces.spine, 0, 0.85 + 0.09 * i - (i > 3 ? 0.05 * i : 0), -0.36 + i * 0.05, 0.06, 0.24, 0.06).rotation.x =
+        -0.8;
+    for (const k of [-1, 1]) solid(body, shapes.cone, surfaces.bone, k * 0.07, 0.93, 0.4, 0.025, 0.12, 0.025).rotation.x = Math.PI;
   }
   if (kind === 'cyclops') {
-    solid(body, G.ball, M.giant, 0, 0.72, 0, 0.42, 0.5, 0.34);
-    solid(body, G.rod, M.wood, 0, 0.38, 0, 0.4, 0.24, 0.34);
-    solid(body, G.ball, M.giant, 0, 1.3, 0.05, 0.29, 0.27, 0.27);
-    solid(body, G.smooth, M.bone, 0, 1.33, 0.25, 0.14);
-    solid(body, G.smooth, M.eye, 0, 1.33, 0.35, 0.07);
-    solid(body, G.cone, M.bone, 0, 1.6, 0.05, 0.06, 0.2, 0.06);
+    solid(body, shapes.ball, surfaces.giant, 0, 0.72, 0, 0.42, 0.5, 0.34);
+    solid(body, shapes.rod, surfaces.wood, 0, 0.38, 0, 0.4, 0.24, 0.34);
+    solid(body, shapes.ball, surfaces.giant, 0, 1.3, 0.05, 0.29, 0.27, 0.27);
+    solid(body, shapes.smooth, surfaces.bone, 0, 1.33, 0.25, 0.14);
+    solid(body, shapes.smooth, surfaces.eye, 0, 1.33, 0.35, 0.07);
+    solid(body, shapes.cone, surfaces.bone, 0, 1.6, 0.05, 0.06, 0.2, 0.06);
     for (const e of [-1, 1]) {
-      solid(body, G.ball, M.giant, e * 0.48, 0.68, 0.08, 0.14, 0.38, 0.15);
-      solid(body, G.rod, M.giant, e * 0.18, 0.14, 0, 0.12, 0.3, 0.12);
+      solid(body, shapes.ball, surfaces.giant, e * 0.48, 0.68, 0.08, 0.14, 0.38, 0.15);
+      solid(body, shapes.rod, surfaces.giant, e * 0.18, 0.14, 0, 0.12, 0.3, 0.12);
     }
-    solid(body, G.rod, M.wood, 0.56, 0.7, 0.32, 0.09, 0.95, 0.09).rotation.x = 0.7;
+    solid(body, shapes.rod, surfaces.wood, 0.56, 0.7, 0.32, 0.09, 0.95, 0.09).rotation.x = 0.7;
   }
   if (kind === 'fafnir') {
     const point = new THREE.Vector3();
@@ -3960,24 +3974,34 @@ function figure(kind) {
       const t = i / 53;
       const w = t < 0.6 ? lerp(0.08, 0.4, t / 0.6) : lerp(0.4, 0.24, (t - 0.6) / 0.4);
       path.getPointAt(t, point);
-      solid(body, G.ball, M.scale, point.x, point.y, point.z, w);
-      if (i % 3 === 0 && i > 8) solid(body, G.thorn, M.spine, point.x, point.y + w, point.z - 0.05, 0.3 + w * 0.5);
+      solid(body, shapes.ball, surfaces.scale, point.x, point.y, point.z, w);
+      if (i % 3 === 0 && i > 8) solid(body, shapes.thorn, surfaces.spine, point.x, point.y + w, point.z - 0.05, 0.3 + w * 0.5);
     }
     const head = new THREE.Group();
     head.position.copy(point);
     head.scale.setScalar(0.62);
     body.add(head);
-    solid(head, G.ball, M.scale, 0, 0, 0, 0.72, 0.55, 0.85);
-    solid(head, G.rod, M.scale, 0, -0.1, 0.85, 0.42, 1.1, 0.34).rotation.x = Math.PI / 2;
+    solid(head, shapes.ball, surfaces.scale, 0, 0, 0, 0.72, 0.55, 0.85);
+    solid(head, shapes.rod, surfaces.scale, 0, -0.1, 0.85, 0.42, 1.1, 0.34).rotation.x = Math.PI / 2;
     for (const e of [-1, 1]) {
-      solid(head, G.smooth, M.glare, e * 0.42, 0.32, 0.5, 0.17);
-      solid(head, G.smooth, M.eye, e * 0.17, 0.14, 1.38, 0.09);
-      solid(head, G.cone, M.spine, e * 0.42, 0.55, -0.7, 0.15, 1.2, 0.15).rotation.x = -1;
+      solid(head, shapes.smooth, surfaces.glare, e * 0.42, 0.32, 0.5, 0.17);
+      solid(head, shapes.smooth, surfaces.eye, e * 0.17, 0.14, 1.38, 0.09);
+      solid(head, shapes.cone, surfaces.spine, e * 0.42, 0.55, -0.7, 0.15, 1.2, 0.15).rotation.x = -1;
     }
     for (let i = 0; i < 46; i++) {
       const a = chance(i) * TAU;
       const d = 0.9 + chance(i + 9) * 0.9;
-      solid(body, G.rod, M.gold, Math.cos(a) * d * 1.1, 0.03 + chance(i + 4) * 0.08, Math.sin(a) * d * 0.55 + 0.1, 0.1, 0.03, 0.1);
+      solid(
+        body,
+        shapes.rod,
+        surfaces.gold,
+        Math.cos(a) * d * 1.1,
+        0.03 + chance(i + 4) * 0.08,
+        Math.sin(a) * d * 0.55 + 0.1,
+        0.1,
+        0.03,
+        0.1,
+      );
     }
   }
   return body;
@@ -3995,12 +4019,12 @@ const ICON = {
 };
 
 const views = new Map(); // what is on screen for each foe, and 'hero': it lags g while things are acted out
-function addView(f) {
-  const hero = f === g.hero;
-  const id = hero ? 'hero' : f.id;
+function addView(being) {
+  const hero = being === g.hero;
+  const id = hero ? 'hero' : being.id;
   const group = new THREE.Group();
-  const body = fuse(figure(hero ? 'hero' : f.kind));
-  group.position.copy(spot(f.x, hero || f.kind !== 'fafnir' ? f.y : 0.4));
+  const body = fuse(figure(hero ? 'hero' : being.kind));
+  group.position.copy(spot(being.x, hero || being.kind !== 'fafnir' ? being.y : 0.4));
   group.add(body);
   scene.add(group);
   const held = hero ? buildAxe(body) : null;
@@ -4009,22 +4033,22 @@ function addView(f) {
     held.rotation.z = -0.3;
     held.scale.setScalar(1.15);
   }
-  const view = { group, body, hero, held, kind: f.kind, hp: f.hp, jolt: 0, face: hero ? Math.PI : 0, squash: 0 };
+  const view = { group, body, hero, held, kind: being.kind, hp: being.hp, jolt: 0, face: hero ? Math.PI : 0, squash: 0 };
   body.rotation.y = view.face;
   if (!hero) {
     view.tag = document.createElement('div');
     view.tag.className = 'tag';
-    view.tag.innerHTML = `<svg viewBox="0 0 16 16"><path fill-rule="evenodd" d="${ICON[f.kind]}"/></svg><b>${f.hp}</b>`;
+    view.tag.innerHTML = `<svg viewBox="0 0 16 16"><path fill-rule="evenodd" d="${ICON[being.kind]}"/></svg><b>${being.hp}</b>`;
     $('tags').append(view.tag);
   }
   views.set(id, view);
 }
 
 function dropView(id) {
-  const v = views.get(id);
-  if (!v) return;
-  scrap(v.group);
-  v.tag?.remove();
+  const view = views.get(id);
+  if (!view) return;
+  scrap(view.group);
+  view.tag?.remove();
   views.delete(id);
 }
 
@@ -4100,7 +4124,7 @@ function build() {
   ['gentle', 'even', 'fierce'].forEach((l, n) => {
     $('levels').children[n].title = say(`${l}Says`);
   });
-  bolt = put(scene, G.box, M.arc, 0, -5, 0, false);
+  bolt = put(scene, shapes.box, surfaces.arc, 0, -5, 0, false);
   dots = new THREE.InstancedMesh(
     new THREE.SphereGeometry(0.06, 8, 6),
     new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.95 }),
@@ -4109,11 +4133,11 @@ function build() {
   dots.frustumCulled = false;
   scene.add(dots);
   for (let i = 0; i < W * H; i++) {
-    const m = put(scene, G.mark, M.mark, px(i % W), 0.02, pz(Math.floor(i / W)), false);
+    const m = put(scene, shapes.mark, surfaces.mark, px(i % W), 0.02, pz(Math.floor(i / W)), false);
     m.visible = false;
     marks.push(m);
   }
-  stepRing = put(scene, G.halo, glowing(mix(PALETTE.accent, DARK ? '#ffffff' : '#000000', 0.35)), 0, 0.03, 0, false);
+  stepRing = put(scene, shapes.halo, glowing(mix(PALETTE.accent, DARK ? '#ffffff' : '#000000', 0.35)), 0, 0.03, 0, false);
   eyeRing = put(
     scene,
     new THREE.RingGeometry(0.58, 0.68, 4, 1, Math.PI / 4).rotateX(-Math.PI / 2),
@@ -4171,63 +4195,63 @@ const chime = power => {
   sound(f, 0.16, 'triangle', f, 0.16);
 };
 
-function hurtNow(e) {
-  const v = views.get(e.id);
-  if (!v) return;
-  v.hp = e.left;
-  v.jolt = 1;
-  v.tag.querySelector('b').textContent = e.left;
-  const p = v.group.position;
-  pop(p, `${e.dealt}${e.power > 1 ? ` ×${e.power}` : ''}`, e.power > 2 ? 'big' : '');
-  burst(p, PALETTE.red, 8 + e.power * 4, 2.4 + e.power * 0.4);
-  shake = Math.min(0.4, 0.06 + e.power * 0.05);
-  noise(0.12 + e.power * 0.03, 0.25, 900);
-  chime(e.power);
+function hurtNow(event) {
+  const view = views.get(event.id);
+  if (!view) return;
+  view.hp = event.left;
+  view.jolt = 1;
+  view.tag.querySelector('b').textContent = event.left;
+  const p = view.group.position;
+  pop(p, `${event.dealt}${event.power > 1 ? ` ×${event.power}` : ''}`, event.power > 2 ? 'big' : '');
+  burst(p, PALETTE.red, 8 + event.power * 4, 2.4 + event.power * 0.4);
+  shake = Math.min(0.4, 0.06 + event.power * 0.05);
+  noise(0.12 + event.power * 0.03, 0.25, 900);
+  chime(event.power);
 }
 
-function fallNow(e) {
-  const v = views.get(e.id);
-  if (!v) return;
+function fallNow(event) {
+  const view = views.get(event.id);
+  if (!view) return;
   burst(
-    v.group.position,
-    v.kind === 'fafnir' ? PALETTE.yellow : PALETTE.foreground,
-    v.kind === 'fafnir' ? 90 : 22,
-    v.kind === 'fafnir' ? 6 : 3,
+    view.group.position,
+    view.kind === 'fafnir' ? PALETTE.yellow : PALETTE.foreground,
+    view.kind === 'fafnir' ? 90 : 22,
+    view.kind === 'fafnir' ? 6 : 3,
   );
-  pop(v.group.position.clone().setY(0.5), `+${e.points}`, 'gain');
+  pop(view.group.position.clone().setY(0.5), `+${event.points}`, 'gain');
   sound(230, 0.3, 'sawtooth', 60, 0.08);
-  if (v.kind === 'fafnir') {
+  if (view.kind === 'fafnir') {
     shake = 0.8;
     noise(1.2, 0.5, 400);
   }
-  dropView(e.id);
-  if (e.last || e.power > 3 || KIND[v.kind].boss) slow = e.last || KIND[v.kind].boss ? 0.6 : 0.3;
+  dropView(event.id);
+  if (event.last || event.power > 3 || KIND[view.kind].boss) slow = event.last || KIND[view.kind].boss ? 0.6 : 0.3;
 }
 
 function playOut(events) {
   for (let n = 0; n < events.length; n++) {
-    const e = events[n];
+    const event = events[n];
     const hero = () => views.get('hero');
-    if (e.type === 'throw') {
-      const { points, length } = e.flight;
-      const axe = axes[e.twin ? 1 : 0];
+    if (event.type === 'throw') {
+      const { points, length } = event.flight;
+      const axe = axes[event.twin ? 1 : 0];
       const due = [];
       let k = 0;
       let seen = 1;
       while (events[n + 1] && ['hurt', 'die', 'clang'].includes(events[n + 1].type)) {
-        if (due.length >= e.flight.hits.length && events[n + 1].type !== 'die') break;
+        if (due.length >= event.flight.hits.length && events[n + 1].type !== 'die') break;
         const o = events[++n];
         if (o.type === 'die') due.at(-1)?.after.push(o);
         else due.push({ o, d: 0, after: [] });
       }
       due.forEach((x, i) => {
-        x.d = e.flight.hits[i]?.d ?? length;
+        x.d = event.flight.hits[i]?.d ?? length;
       });
       step(0.08, {
         start() {
-          const v = hero();
+          const view = hero();
           const a = points[1];
-          v.face = Math.atan2(a.x - points[0].x, a.y - points[0].y);
+          view.face = Math.atan2(a.x - points[0].x, a.y - points[0].y);
           noise(0.12, 0.14, 2600);
         },
         run(t) {
@@ -4242,23 +4266,23 @@ function playOut(events) {
           axe.visible = true;
         },
         run(t) {
-          const d = t * length;
+          const flown = t * length;
           let i = 1;
-          while (i < points.length - 1 && points[i].d < d) i++;
+          while (i < points.length - 1 && points[i].d < flown) i++;
           const a = points[i - 1];
           const b = points[i];
-          const u = b.d > a.d ? clamp((d - a.d) / (b.d - a.d), 0, 1) : 1;
+          const u = b.d > a.d ? clamp((flown - a.d) / (b.d - a.d), 0, 1) : 1;
           axe.position.set(px(lerp(a.x, b.x, u)), 0.42, pz(lerp(a.y, b.y, u)));
           while (seen < i) {
-            const q = points[seen++];
-            if (q.kind === 'bumper') ping(Math.round(q.x), Math.round(q.y), q);
-            if (q.kind === 'wall') {
-              burst(spot(q.x, q.y), PALETTE.yellow, 6, 1.8);
+            const corner = points[seen++];
+            if (corner.kind === 'bumper') ping(Math.round(corner.x), Math.round(corner.y), corner);
+            if (corner.kind === 'wall') {
+              burst(spot(corner.x, corner.y), PALETTE.yellow, 6, 1.8);
               noise(0.05, 0.16, 3000);
-              chime(q.power);
+              chime(corner.power);
             }
           }
-          while (due[k] && due[k].d <= d) {
+          while (due[k] && due[k].d <= flown) {
             const { o, after } = due[k++];
             if (o.type === 'clang') clang(o);
             else hurtNow(o);
@@ -4272,23 +4296,23 @@ function playOut(events) {
             else hurtNow(o);
             after.forEach(fallNow);
           }
-          if (e.twin) axe.visible = false;
+          if (event.twin) axe.visible = false;
         },
       });
-    } else if (e.type === 'land') {
+    } else if (event.type === 'land') {
       const from = new THREE.Vector3();
       step(0.12, {
         start() {
           from.copy(axes[0].position);
         },
         run(t) {
-          axes[0].position.lerpVectors(from, spot(e.x, e.y, 0.3), t);
+          axes[0].position.lerpVectors(from, spot(event.x, event.y, 0.3), t);
         },
         end() {
           noise(0.08, 0.16, 700);
         },
       });
-    } else if (e.type === 'catch') {
+    } else if (event.type === 'catch') {
       const from = new THREE.Vector3();
       step(0.14, {
         start() {
@@ -4299,13 +4323,13 @@ function playOut(events) {
         },
         end() {
           axes[0].visible = false;
-          pop(hero().group.position, e.gain ? `${say('caught')} +${e.gain}` : say('caught'), 'gain');
+          pop(hero().group.position, event.gain ? `${say('caught')} +${event.gain}` : say('caught'), 'gain');
           sound(660, 0.08, 'square', 990, 0.09);
           sound(990, 0.2, 'triangle', 1320, 0.12);
           hero().squash = 1;
         },
       });
-    } else if (e.type === 'take')
+    } else if (event.type === 'take')
       step(0.01, {
         start() {
           axes[0].visible = false;
@@ -4313,9 +4337,9 @@ function playOut(events) {
           hero().squash = 1;
         },
       });
-    else if (e.type === 'walk') {
-      const a = spot(...e.from);
-      const b = spot(...e.to);
+    else if (event.type === 'walk') {
+      const a = spot(...event.from);
+      const b = spot(...event.to);
       step(0.11, {
         start() {
           hero().face = Math.atan2(b.x - a.x, b.z - a.z);
@@ -4327,15 +4351,15 @@ function playOut(events) {
             .setY(Math.sin(t * Math.PI) * 0.12);
         },
       });
-    } else if (e.type === 'shove') {
+    } else if (event.type === 'shove') {
       const at = new THREE.Vector3();
       step(0.07, {
         start() {
           at.copy(hero().group.position);
-          hero().face = Math.atan2(e.dx, e.dy);
+          hero().face = Math.atan2(event.dx, event.dy);
         },
         run(t) {
-          hero().group.position.set(at.x + e.dx * t * 0.4, 0, at.z + e.dy * t * 0.4);
+          hero().group.position.set(at.x + event.dx * t * 0.4, 0, at.z + event.dy * t * 0.4);
         },
         end() {
           noise(0.1, 0.3, 500);
@@ -4343,76 +4367,76 @@ function playOut(events) {
       });
       step(0.05, {
         run(t) {
-          hero().group.position.set(at.x + e.dx * (1 - t) * 0.4, 0, at.z + e.dy * (1 - t) * 0.4);
+          hero().group.position.set(at.x + event.dx * (1 - t) * 0.4, 0, at.z + event.dy * (1 - t) * 0.4);
         },
       });
-    } else if (e.type === 'slide') {
-      const pts = e.path.map(([x, y]) => spot(x, y));
-      const each = e.walk ? 0.11 : 0.05;
+    } else if (event.type === 'slide') {
+      const pts = event.path.map(([x, y]) => spot(x, y));
+      const each = event.walk ? 0.11 : 0.05;
       for (let i = 1; i < pts.length; i++)
         step(each, {
           start() {
-            const v = views.get(e.id);
-            if (v && e.walk) v.face = Math.atan2(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z);
+            const view = views.get(event.id);
+            if (view && event.walk) view.face = Math.atan2(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z);
           },
           run(t) {
-            const v = views.get(e.id);
-            if (v) v.group.position.lerpVectors(pts[i - 1], pts[i], t).setY(e.walk ? Math.sin(t * Math.PI) * 0.1 : 0.05);
+            const view = views.get(event.id);
+            if (view) view.group.position.lerpVectors(pts[i - 1], pts[i], t).setY(event.walk ? Math.sin(t * Math.PI) * 0.1 : 0.05);
           },
         });
-    } else if (e.type === 'ping')
+    } else if (event.type === 'ping')
       step(0.02, {
         start() {
-          ping(e.x, e.y);
+          ping(event.x, event.y);
         },
       });
-    else if (e.type === 'burn')
+    else if (event.type === 'burn')
       step(0.02, {
         start() {
-          burst(spot(e.x, e.y), PALETTE.orange, 34, 3.4);
+          burst(spot(event.x, event.y), PALETTE.orange, 34, 3.4);
           noise(0.5, 0.3, 900);
         },
       });
-    else if (e.type === 'hurt')
+    else if (event.type === 'hurt')
       step(0.09, {
         start() {
-          hurtNow(e);
+          hurtNow(event);
         },
       });
-    else if (e.type === 'die')
+    else if (event.type === 'die')
       step(0.06, {
         start() {
-          fallNow(e);
+          fallNow(event);
         },
       });
-    else if (e.type === 'strike')
-      step(e.kind === 'fafnir' ? 0.4 : 0.2, {
+    else if (event.type === 'strike')
+      step(event.kind === 'fafnir' ? 0.4 : 0.2, {
         start() {
-          strikeNow(e);
+          strikeNow(event);
         },
         run(t) {
-          const v = views.get(e.id);
-          if (v) v.body.rotation.x = Math.sin(t * Math.PI) * 0.4;
+          const view = views.get(event.id);
+          if (view) view.body.rotation.x = Math.sin(t * Math.PI) * 0.4;
         },
       });
-    else if (e.type === 'ouch')
+    else if (event.type === 'ouch')
       step(0.2, {
         start() {
           const p = hero().group.position;
-          hpShown = e.left;
+          hpShown = event.left;
           hero().jolt = 1;
-          pop(p, `-${e.dealt}`, 'ouch');
+          pop(p, `-${event.dealt}`, 'ouch');
           burst(p, PALETTE.accent, 20, 3);
           shake = 0.35;
           noise(0.3, 0.4, 450);
           sound(200, 0.25, 'square', 80, 0.1);
         },
       });
-    else if (e.type === 'arc')
+    else if (event.type === 'arc')
       step(0.12, {
         start() {
-          const a = spot(...e.from, 0.6);
-          const b = spot(...e.to, 0.6);
+          const a = spot(...event.from, 0.6);
+          const b = spot(...event.to, 0.6);
           bolt.position.copy(a).lerp(b, 0.5);
           bolt.scale.set(0.07, 0.07, a.distanceTo(b));
           bolt.lookAt(b);
@@ -4423,24 +4447,24 @@ function playOut(events) {
           bolt.position.y = -5;
         },
       });
-    else if (e.type === 'ward')
+    else if (event.type === 'ward')
       step(0.2, {
         start() {
           pop(hero().group.position, say('warded'), 'gain');
           sound(300, 0.3, 'sine', 600, 0.18);
         },
       });
-    else if (e.type === 'rise')
+    else if (event.type === 'rise')
       step(0.25, {
         start() {
-          const f = g.foes.find(o => o.id === e.id);
-          if (f && !views.has(f.id)) addView(f);
-          const v = views.get(e.id);
-          if (v) burst(v.group.position, PALETTE.orange, 20, 2);
+          const foe = g.foes.find(o => o.id === event.id);
+          if (foe && !views.has(foe.id)) addView(foe);
+          const view = views.get(event.id);
+          if (view) burst(view.group.position, PALETTE.orange, 20, 2);
           sound(110, 0.3, 'sawtooth', 170, 0.07);
         },
       });
-    else if (e.type === 'clear')
+    else if (event.type === 'clear')
       step(0.45, {
         start() {
           hpShown = g.hp;
@@ -4461,19 +4485,20 @@ function ping(x, y) {
   shake = Math.max(shake, 0.08);
 }
 
-function clang(e) {
-  const v = views.get(e.id);
-  if (!v) return;
-  v.jolt = 0.6;
-  pop(v.group.position, say('blocked'));
+function clang(event) {
+  const view = views.get(event.id);
+  if (!view) return;
+  view.jolt = 0.6;
+  pop(view.group.position, say('blocked'));
   sound(1500, 0.2, 'triangle', 1100, 0.12);
-  burst(v.group.position, PALETTE.foreground, 8, 2);
+  burst(view.group.position, PALETTE.foreground, 8, 2);
 }
 
-function strikeNow(e) {
-  for (const [x, y] of e.cells) burst(spot(x, y), e.kind === 'fafnir' ? PALETTE.orange : PALETTE.red, e.kind === 'fafnir' ? 7 : 5, 2);
-  if (e.kind === 'archer') sound(900, 0.15, 'sawtooth', 300, 0.06);
-  else if (e.kind === 'fafnir') {
+function strikeNow(event) {
+  for (const [x, y] of event.cells)
+    burst(spot(x, y), event.kind === 'fafnir' ? PALETTE.orange : PALETTE.red, event.kind === 'fafnir' ? 7 : 5, 2);
+  if (event.kind === 'archer') sound(900, 0.15, 'sawtooth', 300, 0.06);
+  else if (event.kind === 'fafnir') {
     noise(0.7, 0.45, 700);
     shake = 0.3;
   } else noise(0.12, 0.2, 1400);
@@ -4632,21 +4657,21 @@ function showPicks() {
   $('picks-title').textContent = say('clear', { world: world() });
   $('choices').replaceChildren(
     ...g.picks.map((r, i) => {
-      const b = document.createElement('button');
+      const button = document.createElement('button');
       const n = document.createElement('b');
       const t = document.createElement('span');
       n.textContent = relicName(r);
       t.textContent = say(`r_${r}2`);
-      b.append(n, t);
-      b.onclick = () => {
+      button.append(n, t);
+      button.onclick = () => {
         picked = i;
         choose = true;
       };
-      b.onpointerenter = () => b.focus({ preventScroll: true });
-      b.onfocus = () => {
+      button.onpointerenter = () => button.focus({ preventScroll: true });
+      button.onfocus = () => {
         picked = i;
       };
-      return b;
+      return button;
     }),
   );
   $('choices').firstChild.focus({ preventScroll: true });
@@ -4699,9 +4724,9 @@ function doOrder(order) {
 // The turn in words. Names carry their square: "Wolf E6".
 const inHand = () => say((g.axe ? 'fetch_' : 'hold_') + me().weapon);
 const awake = () => !g.over && !g.picks;
-const nameOf = f => say(`k_${f.kind}`);
-const named = f => `${nameOf(f)} ${placeOf(f.x, f.y)}`;
-const called = f => say('health', { who: named(f), n: f.hp });
+const nameOf = foe => say(`k_${foe.kind}`);
+const named = foe => `${nameOf(foe)} ${placeOf(foe.x, foe.y)}`;
+const called = foe => say('health', { who: named(foe), n: foe.hp });
 const several = (key, list) => (list.length ? say(key, { list: listed(list, LANG) }) : '');
 let lastNear = ''; // the nearest enemy and its square, as last told: it isn't told again until that changes
 function warnings() {
@@ -5014,7 +5039,7 @@ addEventListener('keydown', e => {
 // ---- Drawing -------------------------------------------------------------------------------------
 const helper = new THREE.Object3D();
 const tone = new THREE.Color();
-const q = new THREE.Vector3();
+const onScreen = new THREE.Vector3();
 const heat = [
   mix(PALETTE.foreground, DARK ? '#ffffff' : '#000000', 0.3),
   new THREE.Color(PALETTE.yellow),
@@ -5061,38 +5086,38 @@ function draw(dt) {
   marks.forEach((m, i) => {
     m.visible = idle && danger.has(i);
   });
-  M.mark.opacity = calm() ? 0.9 : 0.85 + Math.sin(clock * 5) * 0.15;
+  surfaces.mark.opacity = calm() ? 0.9 : 0.85 + Math.sin(clock * 5) * 0.15;
   const hits = new Map();
   if (idle && preview) for (const h of preview.hits) hits.set(h.id, h);
-  for (const [id, v] of views) {
-    v.jolt = Math.max(0, v.jolt - dt * 4);
-    v.squash = Math.max(0, v.squash - dt * 4);
-    let face = v.face;
-    if (v.hero && idle && preview) face = Math.PI / 2 - aim;
-    else if (!v.hero && idle && v.kind !== 'fafnir') {
+  for (const [id, view] of views) {
+    view.jolt = Math.max(0, view.jolt - dt * 4);
+    view.squash = Math.max(0, view.squash - dt * 4);
+    let face = view.face;
+    if (view.hero && idle && preview) face = Math.PI / 2 - aim;
+    else if (!view.hero && idle && view.kind !== 'fafnir') {
       const h = views.get('hero').group.position;
-      face = Math.atan2(h.x - v.group.position.x, h.z - v.group.position.z);
+      face = Math.atan2(h.x - view.group.position.x, h.z - view.group.position.z);
     }
-    const turn = Math.atan2(Math.sin(face - v.body.rotation.y), Math.cos(face - v.body.rotation.y));
-    v.body.rotation.y += turn * Math.min(1, dt * 14);
-    v.body.position.x = Math.sin(v.jolt * 22) * v.jolt * 0.09;
-    v.body.scale.set(
-      1 + v.squash * 0.12,
-      1 + Math.sin(clock * (v.kind === 'fafnir' ? 1.3 : 2.6) + (Number(id) || 0)) * 0.018 - v.squash * 0.14,
-      1 + v.squash * 0.12,
+    const turn = Math.atan2(Math.sin(face - view.body.rotation.y), Math.cos(face - view.body.rotation.y));
+    view.body.rotation.y += turn * Math.min(1, dt * 14);
+    view.body.position.x = Math.sin(view.jolt * 22) * view.jolt * 0.09;
+    view.body.scale.set(
+      1 + view.squash * 0.12,
+      1 + Math.sin(clock * (view.kind === 'fafnir' ? 1.3 : 2.6) + (Number(id) || 0)) * 0.018 - view.squash * 0.14,
+      1 + view.squash * 0.12,
     );
-    if (v.tag) {
-      const h = hits.get(id);
-      const f = g.foes.find(o => o.id === id);
-      const text = h ? (h.dealt ? `${v.hp} → ${h.left}` : say('blocks')) : `${v.hp}${f?.stun ? ' zz' : ''}`;
-      const b = v.tag.querySelector('b');
+    if (view.tag) {
+      const hit = hits.get(id);
+      const foe = g.foes.find(o => o.id === id);
+      const text = hit ? (hit.dealt ? `${view.hp} → ${hit.left}` : say('blocks')) : `${view.hp}${foe?.stun ? ' zz' : ''}`;
+      const b = view.tag.querySelector('b');
       if (b.textContent !== text) b.textContent = text;
-      v.tag.classList.toggle('hit', !!h?.dealt);
-      v.tag.classList.toggle('angry', idle && !!f?.plan);
-      q.copy(v.group.position);
-      q.z += v.kind === 'fafnir' ? 1.15 : 0.5;
-      q.project(camera);
-      v.tag.style.transform = `translate(${(((q.x + 1) / 2) * innerWidth).toFixed(1)}px, ${(((1 - q.y) / 2) * innerHeight).toFixed(1)}px) translate(-50%, -30%)`;
+      view.tag.classList.toggle('hit', !!hit?.dealt);
+      view.tag.classList.toggle('angry', idle && !!foe?.plan);
+      onScreen.copy(view.group.position);
+      onScreen.z += view.kind === 'fafnir' ? 1.15 : 0.5;
+      onScreen.project(camera);
+      view.tag.style.transform = `translate(${(((onScreen.x + 1) / 2) * innerWidth).toFixed(1)}px, ${(((1 - onScreen.y) / 2) * innerHeight).toFixed(1)}px) translate(-50%, -30%)`;
     }
   }
   views.get('hero').held.visible = !g.axe && !axes[0].visible;
@@ -5125,7 +5150,7 @@ function draw(dt) {
   flames.forEach((f, i) => {
     f.scale.y = 0.34 + Math.sin(clock * 9 + i * 2) * 0.05;
   });
-  M.lava.color.setScalar(0.85 + Math.sin(clock * 1.7) * 0.12);
+  surfaces.lava.color.setScalar(0.85 + Math.sin(clock * 1.7) * 0.12);
   if (!calm()) {
     motes.position.y = Math.sin(clock * 0.4) * 0.3;
     motes.rotation.y = Math.sin(clock * 0.06) * 0.15;

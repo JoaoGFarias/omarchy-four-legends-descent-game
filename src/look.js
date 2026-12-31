@@ -6,7 +6,7 @@ export const placeOf = (x, y) => 'ABCDEFGHIJKLM'[x] + (y + 1);
 // The one after `at` in a list that goes round, or the first if `at` isn't in it.
 export const nextOf = (list, at) => list[(list.indexOf(at) + 1) % list.length];
 
-const stepsTo = f => Math.abs(f.x - g.hero.x) + Math.abs(f.y - g.hero.y);
+const stepsTo = foe => Math.abs(foe.x - g.hero.x) + Math.abs(foe.y - g.hero.y);
 export const nearestFirst = () => [...g.foes].sort((a, b) => stepsTo(a) - stepsTo(b));
 // Every square about to be struck, who is about to strike the hero, and where beside the hero nothing will land.
 export const struckNext = () => new Set(g.foes.flatMap(threat).map(([x, y]) => y * W + x));

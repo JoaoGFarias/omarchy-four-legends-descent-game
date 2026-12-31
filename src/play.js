@@ -21,63 +21,63 @@ const chime = power => {
   sound(f, 0.16, 'triangle', f, 0.16);
 };
 
-function hurtNow(e) {
-  const v = views.get(e.id);
-  if (!v) return;
-  v.hp = e.left;
-  v.jolt = 1;
-  v.tag.querySelector('b').textContent = e.left;
-  const p = v.group.position;
-  pop(p, `${e.dealt}${e.power > 1 ? ` ×${e.power}` : ''}`, e.power > 2 ? 'big' : '');
-  burst(p, PALETTE.red, 8 + e.power * 4, 2.4 + e.power * 0.4);
-  shake = Math.min(0.4, 0.06 + e.power * 0.05);
-  noise(0.12 + e.power * 0.03, 0.25, 900);
-  chime(e.power);
+function hurtNow(event) {
+  const view = views.get(event.id);
+  if (!view) return;
+  view.hp = event.left;
+  view.jolt = 1;
+  view.tag.querySelector('b').textContent = event.left;
+  const p = view.group.position;
+  pop(p, `${event.dealt}${event.power > 1 ? ` ×${event.power}` : ''}`, event.power > 2 ? 'big' : '');
+  burst(p, PALETTE.red, 8 + event.power * 4, 2.4 + event.power * 0.4);
+  shake = Math.min(0.4, 0.06 + event.power * 0.05);
+  noise(0.12 + event.power * 0.03, 0.25, 900);
+  chime(event.power);
 }
 
-function fallNow(e) {
-  const v = views.get(e.id);
-  if (!v) return;
+function fallNow(event) {
+  const view = views.get(event.id);
+  if (!view) return;
   burst(
-    v.group.position,
-    v.kind === 'fafnir' ? PALETTE.yellow : PALETTE.foreground,
-    v.kind === 'fafnir' ? 90 : 22,
-    v.kind === 'fafnir' ? 6 : 3,
+    view.group.position,
+    view.kind === 'fafnir' ? PALETTE.yellow : PALETTE.foreground,
+    view.kind === 'fafnir' ? 90 : 22,
+    view.kind === 'fafnir' ? 6 : 3,
   );
-  pop(v.group.position.clone().setY(0.5), `+${e.points}`, 'gain');
+  pop(view.group.position.clone().setY(0.5), `+${event.points}`, 'gain');
   sound(230, 0.3, 'sawtooth', 60, 0.08);
-  if (v.kind === 'fafnir') {
+  if (view.kind === 'fafnir') {
     shake = 0.8;
     noise(1.2, 0.5, 400);
   }
-  dropView(e.id);
-  if (e.last || e.power > 3 || KIND[v.kind].boss) slow = e.last || KIND[v.kind].boss ? 0.6 : 0.3;
+  dropView(event.id);
+  if (event.last || event.power > 3 || KIND[view.kind].boss) slow = event.last || KIND[view.kind].boss ? 0.6 : 0.3;
 }
 
 function playOut(events) {
   for (let n = 0; n < events.length; n++) {
-    const e = events[n];
+    const event = events[n];
     const hero = () => views.get('hero');
-    if (e.type === 'throw') {
-      const { points, length } = e.flight;
-      const axe = axes[e.twin ? 1 : 0];
+    if (event.type === 'throw') {
+      const { points, length } = event.flight;
+      const axe = axes[event.twin ? 1 : 0];
       const due = [];
       let k = 0;
       let seen = 1;
       while (events[n + 1] && ['hurt', 'die', 'clang'].includes(events[n + 1].type)) {
-        if (due.length >= e.flight.hits.length && events[n + 1].type !== 'die') break;
+        if (due.length >= event.flight.hits.length && events[n + 1].type !== 'die') break;
         const o = events[++n];
         if (o.type === 'die') due.at(-1)?.after.push(o);
         else due.push({ o, d: 0, after: [] });
       }
       due.forEach((x, i) => {
-        x.d = e.flight.hits[i]?.d ?? length;
+        x.d = event.flight.hits[i]?.d ?? length;
       });
       step(0.08, {
         start() {
-          const v = hero();
+          const view = hero();
           const a = points[1];
-          v.face = Math.atan2(a.x - points[0].x, a.y - points[0].y);
+          view.face = Math.atan2(a.x - points[0].x, a.y - points[0].y);
           noise(0.12, 0.14, 2600);
         },
         run(t) {
@@ -92,23 +92,23 @@ function playOut(events) {
           axe.visible = true;
         },
         run(t) {
-          const d = t * length;
+          const flown = t * length;
           let i = 1;
-          while (i < points.length - 1 && points[i].d < d) i++;
+          while (i < points.length - 1 && points[i].d < flown) i++;
           const a = points[i - 1];
           const b = points[i];
-          const u = b.d > a.d ? clamp((d - a.d) / (b.d - a.d), 0, 1) : 1;
+          const u = b.d > a.d ? clamp((flown - a.d) / (b.d - a.d), 0, 1) : 1;
           axe.position.set(px(lerp(a.x, b.x, u)), 0.42, pz(lerp(a.y, b.y, u)));
           while (seen < i) {
-            const q = points[seen++];
-            if (q.kind === 'bumper') ping(Math.round(q.x), Math.round(q.y), q);
-            if (q.kind === 'wall') {
-              burst(spot(q.x, q.y), PALETTE.yellow, 6, 1.8);
+            const corner = points[seen++];
+            if (corner.kind === 'bumper') ping(Math.round(corner.x), Math.round(corner.y), corner);
+            if (corner.kind === 'wall') {
+              burst(spot(corner.x, corner.y), PALETTE.yellow, 6, 1.8);
               noise(0.05, 0.16, 3000);
-              chime(q.power);
+              chime(corner.power);
             }
           }
-          while (due[k] && due[k].d <= d) {
+          while (due[k] && due[k].d <= flown) {
             const { o, after } = due[k++];
             if (o.type === 'clang') clang(o);
             else hurtNow(o);
@@ -122,23 +122,23 @@ function playOut(events) {
             else hurtNow(o);
             after.forEach(fallNow);
           }
-          if (e.twin) axe.visible = false;
+          if (event.twin) axe.visible = false;
         },
       });
-    } else if (e.type === 'land') {
+    } else if (event.type === 'land') {
       const from = new THREE.Vector3();
       step(0.12, {
         start() {
           from.copy(axes[0].position);
         },
         run(t) {
-          axes[0].position.lerpVectors(from, spot(e.x, e.y, 0.3), t);
+          axes[0].position.lerpVectors(from, spot(event.x, event.y, 0.3), t);
         },
         end() {
           noise(0.08, 0.16, 700);
         },
       });
-    } else if (e.type === 'catch') {
+    } else if (event.type === 'catch') {
       const from = new THREE.Vector3();
       step(0.14, {
         start() {
@@ -149,13 +149,13 @@ function playOut(events) {
         },
         end() {
           axes[0].visible = false;
-          pop(hero().group.position, e.gain ? `${say('caught')} +${e.gain}` : say('caught'), 'gain');
+          pop(hero().group.position, event.gain ? `${say('caught')} +${event.gain}` : say('caught'), 'gain');
           sound(660, 0.08, 'square', 990, 0.09);
           sound(990, 0.2, 'triangle', 1320, 0.12);
           hero().squash = 1;
         },
       });
-    } else if (e.type === 'take')
+    } else if (event.type === 'take')
       step(0.01, {
         start() {
           axes[0].visible = false;
@@ -163,9 +163,9 @@ function playOut(events) {
           hero().squash = 1;
         },
       });
-    else if (e.type === 'walk') {
-      const a = spot(...e.from);
-      const b = spot(...e.to);
+    else if (event.type === 'walk') {
+      const a = spot(...event.from);
+      const b = spot(...event.to);
       step(0.11, {
         start() {
           hero().face = Math.atan2(b.x - a.x, b.z - a.z);
@@ -177,15 +177,15 @@ function playOut(events) {
             .setY(Math.sin(t * Math.PI) * 0.12);
         },
       });
-    } else if (e.type === 'shove') {
+    } else if (event.type === 'shove') {
       const at = new THREE.Vector3();
       step(0.07, {
         start() {
           at.copy(hero().group.position);
-          hero().face = Math.atan2(e.dx, e.dy);
+          hero().face = Math.atan2(event.dx, event.dy);
         },
         run(t) {
-          hero().group.position.set(at.x + e.dx * t * 0.4, 0, at.z + e.dy * t * 0.4);
+          hero().group.position.set(at.x + event.dx * t * 0.4, 0, at.z + event.dy * t * 0.4);
         },
         end() {
           noise(0.1, 0.3, 500);
@@ -193,76 +193,76 @@ function playOut(events) {
       });
       step(0.05, {
         run(t) {
-          hero().group.position.set(at.x + e.dx * (1 - t) * 0.4, 0, at.z + e.dy * (1 - t) * 0.4);
+          hero().group.position.set(at.x + event.dx * (1 - t) * 0.4, 0, at.z + event.dy * (1 - t) * 0.4);
         },
       });
-    } else if (e.type === 'slide') {
-      const pts = e.path.map(([x, y]) => spot(x, y));
-      const each = e.walk ? 0.11 : 0.05;
+    } else if (event.type === 'slide') {
+      const pts = event.path.map(([x, y]) => spot(x, y));
+      const each = event.walk ? 0.11 : 0.05;
       for (let i = 1; i < pts.length; i++)
         step(each, {
           start() {
-            const v = views.get(e.id);
-            if (v && e.walk) v.face = Math.atan2(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z);
+            const view = views.get(event.id);
+            if (view && event.walk) view.face = Math.atan2(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z);
           },
           run(t) {
-            const v = views.get(e.id);
-            if (v) v.group.position.lerpVectors(pts[i - 1], pts[i], t).setY(e.walk ? Math.sin(t * Math.PI) * 0.1 : 0.05);
+            const view = views.get(event.id);
+            if (view) view.group.position.lerpVectors(pts[i - 1], pts[i], t).setY(event.walk ? Math.sin(t * Math.PI) * 0.1 : 0.05);
           },
         });
-    } else if (e.type === 'ping')
+    } else if (event.type === 'ping')
       step(0.02, {
         start() {
-          ping(e.x, e.y);
+          ping(event.x, event.y);
         },
       });
-    else if (e.type === 'burn')
+    else if (event.type === 'burn')
       step(0.02, {
         start() {
-          burst(spot(e.x, e.y), PALETTE.orange, 34, 3.4);
+          burst(spot(event.x, event.y), PALETTE.orange, 34, 3.4);
           noise(0.5, 0.3, 900);
         },
       });
-    else if (e.type === 'hurt')
+    else if (event.type === 'hurt')
       step(0.09, {
         start() {
-          hurtNow(e);
+          hurtNow(event);
         },
       });
-    else if (e.type === 'die')
+    else if (event.type === 'die')
       step(0.06, {
         start() {
-          fallNow(e);
+          fallNow(event);
         },
       });
-    else if (e.type === 'strike')
-      step(e.kind === 'fafnir' ? 0.4 : 0.2, {
+    else if (event.type === 'strike')
+      step(event.kind === 'fafnir' ? 0.4 : 0.2, {
         start() {
-          strikeNow(e);
+          strikeNow(event);
         },
         run(t) {
-          const v = views.get(e.id);
-          if (v) v.body.rotation.x = Math.sin(t * Math.PI) * 0.4;
+          const view = views.get(event.id);
+          if (view) view.body.rotation.x = Math.sin(t * Math.PI) * 0.4;
         },
       });
-    else if (e.type === 'ouch')
+    else if (event.type === 'ouch')
       step(0.2, {
         start() {
           const p = hero().group.position;
-          hpShown = e.left;
+          hpShown = event.left;
           hero().jolt = 1;
-          pop(p, `-${e.dealt}`, 'ouch');
+          pop(p, `-${event.dealt}`, 'ouch');
           burst(p, PALETTE.accent, 20, 3);
           shake = 0.35;
           noise(0.3, 0.4, 450);
           sound(200, 0.25, 'square', 80, 0.1);
         },
       });
-    else if (e.type === 'arc')
+    else if (event.type === 'arc')
       step(0.12, {
         start() {
-          const a = spot(...e.from, 0.6);
-          const b = spot(...e.to, 0.6);
+          const a = spot(...event.from, 0.6);
+          const b = spot(...event.to, 0.6);
           bolt.position.copy(a).lerp(b, 0.5);
           bolt.scale.set(0.07, 0.07, a.distanceTo(b));
           bolt.lookAt(b);
@@ -273,24 +273,24 @@ function playOut(events) {
           bolt.position.y = -5;
         },
       });
-    else if (e.type === 'ward')
+    else if (event.type === 'ward')
       step(0.2, {
         start() {
           pop(hero().group.position, say('warded'), 'gain');
           sound(300, 0.3, 'sine', 600, 0.18);
         },
       });
-    else if (e.type === 'rise')
+    else if (event.type === 'rise')
       step(0.25, {
         start() {
-          const f = g.foes.find(o => o.id === e.id);
-          if (f && !views.has(f.id)) addView(f);
-          const v = views.get(e.id);
-          if (v) burst(v.group.position, PALETTE.orange, 20, 2);
+          const foe = g.foes.find(o => o.id === event.id);
+          if (foe && !views.has(foe.id)) addView(foe);
+          const view = views.get(event.id);
+          if (view) burst(view.group.position, PALETTE.orange, 20, 2);
           sound(110, 0.3, 'sawtooth', 170, 0.07);
         },
       });
-    else if (e.type === 'clear')
+    else if (event.type === 'clear')
       step(0.45, {
         start() {
           hpShown = g.hp;
@@ -311,19 +311,20 @@ function ping(x, y) {
   shake = Math.max(shake, 0.08);
 }
 
-function clang(e) {
-  const v = views.get(e.id);
-  if (!v) return;
-  v.jolt = 0.6;
-  pop(v.group.position, say('blocked'));
+function clang(event) {
+  const view = views.get(event.id);
+  if (!view) return;
+  view.jolt = 0.6;
+  pop(view.group.position, say('blocked'));
   sound(1500, 0.2, 'triangle', 1100, 0.12);
-  burst(v.group.position, PALETTE.foreground, 8, 2);
+  burst(view.group.position, PALETTE.foreground, 8, 2);
 }
 
-function strikeNow(e) {
-  for (const [x, y] of e.cells) burst(spot(x, y), e.kind === 'fafnir' ? PALETTE.orange : PALETTE.red, e.kind === 'fafnir' ? 7 : 5, 2);
-  if (e.kind === 'archer') sound(900, 0.15, 'sawtooth', 300, 0.06);
-  else if (e.kind === 'fafnir') {
+function strikeNow(event) {
+  for (const [x, y] of event.cells)
+    burst(spot(x, y), event.kind === 'fafnir' ? PALETTE.orange : PALETTE.red, event.kind === 'fafnir' ? 7 : 5, 2);
+  if (event.kind === 'archer') sound(900, 0.15, 'sawtooth', 300, 0.06);
+  else if (event.kind === 'fafnir') {
     noise(0.7, 0.45, 700);
     shake = 0.3;
   } else noise(0.12, 0.2, 1400);
@@ -482,21 +483,21 @@ function showPicks() {
   $('picks-title').textContent = say('clear', { world: world() });
   $('choices').replaceChildren(
     ...g.picks.map((r, i) => {
-      const b = document.createElement('button');
+      const button = document.createElement('button');
       const n = document.createElement('b');
       const t = document.createElement('span');
       n.textContent = relicName(r);
       t.textContent = say(`r_${r}2`);
-      b.append(n, t);
-      b.onclick = () => {
+      button.append(n, t);
+      button.onclick = () => {
         picked = i;
         choose = true;
       };
-      b.onpointerenter = () => b.focus({ preventScroll: true });
-      b.onfocus = () => {
+      button.onpointerenter = () => button.focus({ preventScroll: true });
+      button.onfocus = () => {
         picked = i;
       };
-      return b;
+      return button;
     }),
   );
   $('choices').firstChild.focus({ preventScroll: true });
@@ -549,9 +550,9 @@ function doOrder(order) {
 // The turn in words. Names carry their square: "Wolf E6".
 const inHand = () => say((g.axe ? 'fetch_' : 'hold_') + me().weapon);
 const awake = () => !g.over && !g.picks;
-const nameOf = f => say(`k_${f.kind}`);
-const named = f => `${nameOf(f)} ${placeOf(f.x, f.y)}`;
-const called = f => say('health', { who: named(f), n: f.hp });
+const nameOf = foe => say(`k_${foe.kind}`);
+const named = foe => `${nameOf(foe)} ${placeOf(foe.x, foe.y)}`;
+const called = foe => say('health', { who: named(foe), n: foe.hp });
 const several = (key, list) => (list.length ? say(key, { list: listed(list, LANG) }) : '');
 let lastNear = ''; // the nearest enemy and its square, as last told: it isn't told again until that changes
 function warnings() {
@@ -864,7 +865,7 @@ addEventListener('keydown', e => {
 // ---- Drawing -------------------------------------------------------------------------------------
 const helper = new THREE.Object3D();
 const tone = new THREE.Color();
-const q = new THREE.Vector3();
+const onScreen = new THREE.Vector3();
 const heat = [
   mix(PALETTE.foreground, DARK ? '#ffffff' : '#000000', 0.3),
   new THREE.Color(PALETTE.yellow),
@@ -911,38 +912,38 @@ function draw(dt) {
   marks.forEach((m, i) => {
     m.visible = idle && danger.has(i);
   });
-  M.mark.opacity = calm() ? 0.9 : 0.85 + Math.sin(clock * 5) * 0.15;
+  surfaces.mark.opacity = calm() ? 0.9 : 0.85 + Math.sin(clock * 5) * 0.15;
   const hits = new Map();
   if (idle && preview) for (const h of preview.hits) hits.set(h.id, h);
-  for (const [id, v] of views) {
-    v.jolt = Math.max(0, v.jolt - dt * 4);
-    v.squash = Math.max(0, v.squash - dt * 4);
-    let face = v.face;
-    if (v.hero && idle && preview) face = Math.PI / 2 - aim;
-    else if (!v.hero && idle && v.kind !== 'fafnir') {
+  for (const [id, view] of views) {
+    view.jolt = Math.max(0, view.jolt - dt * 4);
+    view.squash = Math.max(0, view.squash - dt * 4);
+    let face = view.face;
+    if (view.hero && idle && preview) face = Math.PI / 2 - aim;
+    else if (!view.hero && idle && view.kind !== 'fafnir') {
       const h = views.get('hero').group.position;
-      face = Math.atan2(h.x - v.group.position.x, h.z - v.group.position.z);
+      face = Math.atan2(h.x - view.group.position.x, h.z - view.group.position.z);
     }
-    const turn = Math.atan2(Math.sin(face - v.body.rotation.y), Math.cos(face - v.body.rotation.y));
-    v.body.rotation.y += turn * Math.min(1, dt * 14);
-    v.body.position.x = Math.sin(v.jolt * 22) * v.jolt * 0.09;
-    v.body.scale.set(
-      1 + v.squash * 0.12,
-      1 + Math.sin(clock * (v.kind === 'fafnir' ? 1.3 : 2.6) + (Number(id) || 0)) * 0.018 - v.squash * 0.14,
-      1 + v.squash * 0.12,
+    const turn = Math.atan2(Math.sin(face - view.body.rotation.y), Math.cos(face - view.body.rotation.y));
+    view.body.rotation.y += turn * Math.min(1, dt * 14);
+    view.body.position.x = Math.sin(view.jolt * 22) * view.jolt * 0.09;
+    view.body.scale.set(
+      1 + view.squash * 0.12,
+      1 + Math.sin(clock * (view.kind === 'fafnir' ? 1.3 : 2.6) + (Number(id) || 0)) * 0.018 - view.squash * 0.14,
+      1 + view.squash * 0.12,
     );
-    if (v.tag) {
-      const h = hits.get(id);
-      const f = g.foes.find(o => o.id === id);
-      const text = h ? (h.dealt ? `${v.hp} → ${h.left}` : say('blocks')) : `${v.hp}${f?.stun ? ' zz' : ''}`;
-      const b = v.tag.querySelector('b');
+    if (view.tag) {
+      const hit = hits.get(id);
+      const foe = g.foes.find(o => o.id === id);
+      const text = hit ? (hit.dealt ? `${view.hp} → ${hit.left}` : say('blocks')) : `${view.hp}${foe?.stun ? ' zz' : ''}`;
+      const b = view.tag.querySelector('b');
       if (b.textContent !== text) b.textContent = text;
-      v.tag.classList.toggle('hit', !!h?.dealt);
-      v.tag.classList.toggle('angry', idle && !!f?.plan);
-      q.copy(v.group.position);
-      q.z += v.kind === 'fafnir' ? 1.15 : 0.5;
-      q.project(camera);
-      v.tag.style.transform = `translate(${(((q.x + 1) / 2) * innerWidth).toFixed(1)}px, ${(((1 - q.y) / 2) * innerHeight).toFixed(1)}px) translate(-50%, -30%)`;
+      view.tag.classList.toggle('hit', !!hit?.dealt);
+      view.tag.classList.toggle('angry', idle && !!foe?.plan);
+      onScreen.copy(view.group.position);
+      onScreen.z += view.kind === 'fafnir' ? 1.15 : 0.5;
+      onScreen.project(camera);
+      view.tag.style.transform = `translate(${(((onScreen.x + 1) / 2) * innerWidth).toFixed(1)}px, ${(((1 - onScreen.y) / 2) * innerHeight).toFixed(1)}px) translate(-50%, -30%)`;
     }
   }
   views.get('hero').held.visible = !g.axe && !axes[0].visible;
@@ -975,7 +976,7 @@ function draw(dt) {
   flames.forEach((f, i) => {
     f.scale.y = 0.34 + Math.sin(clock * 9 + i * 2) * 0.05;
   });
-  M.lava.color.setScalar(0.85 + Math.sin(clock * 1.7) * 0.12);
+  surfaces.lava.color.setScalar(0.85 + Math.sin(clock * 1.7) * 0.12);
   if (!calm()) {
     motes.position.y = Math.sin(clock * 0.4) * 0.3;
     motes.rotation.y = Math.sin(clock * 0.06) * 0.15;
