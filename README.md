@@ -6,6 +6,8 @@ A companion to [Four Legends Pinball](https://github.com/JoaoGFarias/omarchy-fou
 
 ![Perseus lining up a shot that bounces five times](screenshot.png)
 
+The [story](docs/STORY.md) and the [walkthrough](docs/WALKTHROUGH.md) give everything away. [TECHNICAL.md](docs/TECHNICAL.md) says how it is built.
+
 ## Install
 
 ```bash
