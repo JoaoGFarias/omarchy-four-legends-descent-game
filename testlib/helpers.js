@@ -10,8 +10,12 @@ export function hall(foes = [], more = {}, tiles = {}) {
   Object.assign(D.g, more);
   return D.g.foes;
 }
+
 export const types = events => events.map(e => e.type);
-export const RIGHT = 0, DOWN = Math.PI / 2, LEFT = Math.PI, UP = -Math.PI / 2;
+export const RIGHT = 0;
+export const DOWN = Math.PI / 2;
+export const LEFT = Math.PI;
+export const UP = -Math.PI / 2;
 
 // A simple player: fetches the weapon by the shortest way, throws where it hurts most.
 export function play(k) {
@@ -19,11 +23,23 @@ export function play(k) {
   if (g.picks) return D.takeRelic(k % g.picks.length);
   if (!g.axe) {
     let best = [-1, 0];
-    for (let a = 0; a < 6.28; a += 1.57) { const f = D.flight(a), v = f.hits.reduce((sum, h) => sum + h.dealt, 0) + (f.caught ? 2 : 0); if (v > best[0]) best = [v, a]; }
+    for (let a = 0; a < 6.28; a += 1.57) {
+      const f = D.flight(a);
+      const v = f.hits.reduce((sum, h) => sum + h.dealt, 0) + (f.caught ? 2 : 0);
+      if (v > best[0]) best = [v, a];
+    }
     return D.act({ throw: best[1] });
   }
-  const far = new Map([[`${g.axe.x},${g.axe.y}`, 0]]), queue = [[g.axe.x, g.axe.y]];
-  for (const [x, y] of queue) for (const [dx, dy] of D.DIRS) { const key = `${x + dx},${y + dy}`; if (D.open(x + dx, y + dy) && !far.has(key)) { far.set(key, far.get(`${x},${y}`) + 1); queue.push([x + dx, y + dy]); } }
+  const far = new Map([[`${g.axe.x},${g.axe.y}`, 0]]);
+  const queue = [[g.axe.x, g.axe.y]];
+  for (const [x, y] of queue)
+    for (const [dx, dy] of D.DIRS) {
+      const key = `${x + dx},${y + dy}`;
+      if (D.open(x + dx, y + dy) && !far.has(key)) {
+        far.set(key, far.get(`${x},${y}`) + 1);
+        queue.push([x + dx, y + dy]);
+      }
+    }
   const way = D.DIRS.map(d => [far.get(`${g.hero.x + d[0]},${g.hero.y + d[1]}`) ?? 99, d]).sort((a, b) => a[0] - b[0])[0][1];
   return D.act({ go: way });
 }

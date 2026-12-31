@@ -8,10 +8,11 @@ import * as D from '../src/rules.js';
 import { play } from '../testlib/helpers.js';
 
 function run(n) {
-  D.resume({ foes: [] });                                 // counts foes from 1 again
+  D.resume({ foes: [] }); // counts foes from 1 again
   D.newRun(n % 4, n % 3, n + 1);
-  if (n > 5) D.g.max = D.g.hp = 40;                      // tough enough to see the lower floors
-  const hash = createHash('sha256'), marks = [];
+  if (n > 5) D.g.max = D.g.hp = 40; // tough enough to see the lower floors
+  const hash = createHash('sha256');
+  const marks = [];
   for (let k = 0; !D.g.over && k < 90; k++) {
     hash.update(JSON.stringify([play(k), D.g]));
     if (k % 20 === 0) marks.push(hash.copy().digest('hex').slice(0, 8));
@@ -21,6 +22,18 @@ function run(n) {
   }
   return `${D.g.over} floor ${D.g.floor} score ${D.g.score} ${marks.join(' ')}`;
 }
-const file = new URL('./recorded.json', import.meta.url), COUNT = 8;
-if (process.env.RECORD) fs.writeFileSync(file, JSON.stringify(Array.from({ length: COUNT }, (_, n) => run(n)), null, 1) + '\n');
-test('the recorded runs go as they did', () => { for (const [n, was] of JSON.parse(fs.readFileSync(file, 'utf8')).entries()) assert.equal(run(n), was, `run ${n}`); });
+
+const file = new URL('./recorded.json', import.meta.url);
+const COUNT = 8;
+if (process.env.RECORD)
+  fs.writeFileSync(
+    file,
+    JSON.stringify(
+      Array.from({ length: COUNT }, (_, n) => run(n)),
+      null,
+      1,
+    ) + '\n',
+  );
+test('the recorded runs go as they did', () => {
+  for (const [n, was] of JSON.parse(fs.readFileSync(file, 'utf8')).entries()) assert.equal(run(n), was, `run ${n}`);
+});
