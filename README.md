@@ -42,6 +42,8 @@ It then appears in Game Vibes as **Four Legends: Descent**.
 | M | Sound on or off |
 | ? | Help, from the title or pause screen |
 
+Every key and every gamepad button can be changed, in the options (`O`) under Controls: two keys and one button for each action. If something else already had the key, the two swap. Button names follow the gamepad: PlayStation, Xbox, Nintendo, or numbers for any other. `Esc` always pauses.
+
 With a gamepad, the stick or the cross stands for the arrows. A aims and throws, B cancels, X waits a turn, Y reads out, the right bumper is for fine aim, pressing the left stick looks around, the right trigger looks at the next enemy, Start pauses. On the title, pause, end and options screens the stick or the cross goes from button to button, A presses and B goes back.
 
 ## For everyone
