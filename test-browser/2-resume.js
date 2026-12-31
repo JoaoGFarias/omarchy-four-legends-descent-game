@@ -81,4 +81,4 @@ async () => {
   }
   out.ended = new Set(ends).size > 1 && T.state !== 'playing';
   return JSON.stringify({ ok: !errs.length && Object.values(out).every(Boolean), out, ends, floors, errs: errs.slice(0, 5) });
-};
+}

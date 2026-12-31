@@ -53,4 +53,4 @@ async () => {
   out.paused = await until(() => T.state === 'paused');
   localStorage.setItem('probe', JSON.stringify(T.g));
   return JSON.stringify({ ok: !errs.length && Object.values(out).every(Boolean), out, errs });
-};
+}

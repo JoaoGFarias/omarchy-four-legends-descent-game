@@ -206,4 +206,4 @@ async () => {
   const look = e => getComputedStyle(e).clipPath;
   out.hearts = hearts.some(e => e.className) && hearts.some(e => !e.className) && look(hearts[0]) !== look(hearts.at(-1));
   return JSON.stringify({ ok: !errs.length && Object.values(out).every(Boolean), out, lang: document.documentElement.lang, errs });
-};
+}
