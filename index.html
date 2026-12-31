@@ -4861,6 +4861,73 @@ const squares = () => {
   return g.tiles.map((_, i) => squareSays(i, struck));
 };
 
+// The one of the four ways that is nearest to the aim.
+function towardAim() {
+  const dx = Math.cos(aim);
+  const dz = Math.sin(aim);
+  return Math.abs(dx) > Math.abs(dz) ? [Math.sign(dx), 0] : [0, Math.sign(dz)];
+}
+
+function runScene(dt) {
+  const s = scenes[0];
+  if (!s.at) s.start?.();
+  s.at += dt;
+  s.run?.(Math.min(1, s.at / s.time));
+  if (s.at >= s.time) {
+    s.end?.();
+    scenes.shift();
+    if (!scenes.length) showPicks();
+  }
+}
+
+// The highlight is the focus, so that Space, which presses the button in focus, takes the one that is lit.
+function pickRelic() {
+  const by = wasPressed('left') || wasPressed('up') ? g.picks.length - 1 : wasPressed('right') || wasPressed('down') ? 1 : 0;
+  if (by) $('choices').children[(picked + by) % g.picks.length].focus({ preventScroll: true });
+  const key = ['one', 'two', 'three'].findIndex(k => wasPressed(k));
+  if (key >= 0 && key < g.picks.length) {
+    picked = key;
+    choose = true;
+  }
+  [...$('choices').children].forEach((b, i) => b.classList.toggle('on', i === picked));
+  if (choose || wasPressed('action')) {
+    choose = false;
+    sound(587, 0.3, 'triangle', 880, 0.15);
+    takeRelic(picked);
+    enter();
+    keep();
+  }
+}
+
+// The aim follows the mouse, once it has moved.
+function aimByMouse() {
+  if (pointer.distanceTo(lastPointer) > 0.003) {
+    lastPointer.copy(pointer);
+    byMouse = true;
+    aiming = false;
+    eye = null;
+  }
+  if (byMouse) {
+    const p = pickPlane(0.4);
+    if (p) {
+      const x = p.x - px(g.hero.x);
+      const z = p.z - pz(g.hero.y);
+      if (Math.hypot(x, z) > 0.3) aim = Math.atan2(z, x);
+    }
+  }
+}
+
+// The way the axe would fly, worked out again when the aim has changed.
+function showFlight() {
+  const want = !g.axe && (aiming || byMouse);
+  if (!want) {
+    preview = shownAim = null;
+  } else if (shownAim !== aim) {
+    shownAim = aim;
+    preview = flight(aim, g.charged ? 1 : 0);
+  }
+}
+
 function update(dt) {
   if (wasPressed('info') && !g.over)
     urge(
@@ -4880,15 +4947,7 @@ function update(dt) {
     dt *= 0.3;
   }
   if (scenes.length) {
-    const s = scenes[0];
-    if (!s.at) s.start?.();
-    s.at += dt;
-    s.run?.(Math.min(1, s.at / s.time));
-    if (s.at >= s.time) {
-      s.end?.();
-      scenes.shift();
-      if (!scenes.length) showPicks();
-    }
+    runScene(dt);
     return;
   }
   if (g.over) {
@@ -4897,41 +4956,13 @@ function update(dt) {
     return;
   }
   if (g.picks) {
-    // The highlight is the focus, so that Space, which presses the button in focus, takes the one that is lit.
-    const by = wasPressed('left') || wasPressed('up') ? g.picks.length - 1 : wasPressed('right') || wasPressed('down') ? 1 : 0;
-    if (by) $('choices').children[(picked + by) % g.picks.length].focus({ preventScroll: true });
-    const key = ['one', 'two', 'three'].findIndex(k => wasPressed(k));
-    if (key >= 0 && key < g.picks.length) {
-      picked = key;
-      choose = true;
-    }
-    [...$('choices').children].forEach((b, i) => b.classList.toggle('on', i === picked));
-    if (choose || wasPressed('action')) {
-      choose = false;
-      sound(587, 0.3, 'triangle', 880, 0.15);
-      takeRelic(picked);
-      enter();
-      keep();
-    }
+    pickRelic();
     return;
   }
   choose = false;
   if (wasPressed('look')) return lookAt(eye === null ? spotOf(g.hero) : null);
   if (wasPressed('foe')) return lookAt(nextOf(nearestFirst().map(spotOf), eye));
-  if (pointer.distanceTo(lastPointer) > 0.003) {
-    lastPointer.copy(pointer);
-    byMouse = true;
-    aiming = false;
-    eye = null;
-  }
-  if (byMouse) {
-    const p = pickPlane(0.4);
-    if (p) {
-      const x = p.x - px(g.hero.x);
-      const z = p.z - pz(g.hero.y);
-      if (Math.hypot(x, z) > 0.3) aim = Math.atan2(z, x);
-    }
-  }
+  aimByMouse();
   if (eye !== null) {
     if (wasPressed('cancel')) return lookAt(null);
     if (wasPressed('action')) return aimAt(eye);
@@ -4975,25 +5006,15 @@ function update(dt) {
     if (wasPressed('wait')) return doOrder({});
     if (byMouse && wasClicked(0)) {
       if (g.axe) {
-        const dx = Math.cos(aim);
-        const dz = Math.sin(aim);
-        return doOrder({ go: Math.abs(dx) > Math.abs(dz) ? [Math.sign(dx), 0] : [0, Math.sign(dz)] });
+        return doOrder({ go: towardAim() });
       }
       return doOrder({ throw: aim });
     }
     if (byMouse && wasClicked(2)) {
-      const dx = Math.cos(aim);
-      const dz = Math.sin(aim);
-      return doOrder({ go: Math.abs(dx) > Math.abs(dz) ? [Math.sign(dx), 0] : [0, Math.sign(dz)] });
+      return doOrder({ go: towardAim() });
     }
   }
-  const want = !g.axe && (aiming || byMouse);
-  if (!want) {
-    preview = shownAim = null;
-  } else if (shownAim !== aim) {
-    shownAim = aim;
-    preview = flight(aim, g.charged ? 1 : 0);
-  }
+  showFlight();
 }
 
 let spin = 0;
@@ -5073,20 +5094,8 @@ let lastInfo = '';
 let frames = 0;
 let settled = 0;
 let told_ = '';
-function draw(dt) {
-  if (state !== 'paused' && state !== 'help') clock += dt;
-  frames = (frames + 1) % 4;
-  shadows(scenes.length > 0 || state === 'title' || !!preview || !frames);
-  const playing = state === 'playing';
-  const idle = playing && !scenes.length && !g.over && !g.picks;
-  drawPath();
-  if (!idle) dots.visible = false;
-  music(98, g.floor > 6 ? [0, 1, 3, 5, 7, 8, 10] : [0, 2, 3, 5, 7, 8, 10], playing && g.floor % 3 === 0, playing || state === 'title');
-  const danger = awake() ? struckNext() : new Set();
-  marks.forEach((m, i) => {
-    m.visible = idle && danger.has(i);
-  });
-  surfaces.mark.opacity = calm() ? 0.9 : 0.85 + Math.sin(clock * 5) * 0.15;
+// Turns and shakes every figure, and says beside it what a throw would do.
+function drawFigures(dt, idle) {
   const hits = new Map();
   if (idle && preview) for (const h of preview.hits) hits.set(h.id, h);
   for (const [id, view] of views) {
@@ -5120,18 +5129,10 @@ function draw(dt) {
       view.tag.style.transform = `translate(${(((onScreen.x + 1) / 2) * innerWidth).toFixed(1)}px, ${(((1 - onScreen.y) / 2) * innerHeight).toFixed(1)}px) translate(-50%, -30%)`;
     }
   }
-  views.get('hero').held.visible = !g.axe && !axes[0].visible;
-  const hero = views.get('hero').group.position;
-  stepRing.position.set(hero.x, 0.03, hero.z);
-  stepRing.visible = idle;
-  const looks = idle && eye !== null;
-  eyeRing.visible = looks;
-  if (looks) eyeRing.position.set(px(eye % W), 0.05, pz(Math.floor(eye / W)));
-  $('spots').hidden = !looks;
-  $('mirror').inert = !awake() || !playing;
-  if (playing && g.picks && !$('picks').hidden && !$('choices').contains(document.activeElement))
-    $('choices').children[picked].focus({ preventScroll: true });
-  stepRing.scale.setScalar(1 + Math.sin(clock * 4) * 0.05);
+}
+
+// Axes, pillars, flames and lava.
+function drawThings(dt) {
   const flying = scenes.length > 0;
   axes.forEach(a => {
     const s = a.userData.spin;
@@ -5155,6 +5156,9 @@ function draw(dt) {
     motes.position.y = Math.sin(clock * 0.4) * 0.3;
     motes.rotation.y = Math.sin(clock * 0.06) * 0.15;
   }
+}
+
+function drawSparks(dt) {
   sparks.forEach((s, i) => {
     if (s.life <= 0) return;
     s.life -= dt;
@@ -5164,8 +5168,9 @@ function draw(dt) {
     sparkAt[i * 3 + 2] += s.v.z * dt;
   });
   embers.geometry.attributes.position.needsUpdate = true;
-  document.body.classList.toggle('playing', playing || state === 'paused');
-  const catches = idle && preview?.caught;
+}
+
+function tipNow(looks, catches, idle) {
   const tip = looks
     ? squareSays(eye)
     : catches
@@ -5177,7 +5182,11 @@ function draw(dt) {
         : aiming
           ? ''
           : inHand();
-  const keys = say(looks ? 'keysLook' : aiming ? 'keysAim' : byMouse ? 'keysMouse' : 'keysMove');
+  return tip;
+}
+
+// Reads out what the aim would hit, once it rests.
+function tellAim(dt) {
   settled = aiming && preview && !isHeld('left') && !isHeld('right') ? settled + dt : 0;
   if (settled > 0.25) {
     const text = aimed();
@@ -5186,9 +5195,9 @@ function draw(dt) {
       urge(text);
     }
   } else if (!aiming) told_ = '';
-  const text = `${eye}|${hpShown}|${g.max}|${tip}|${keys}|${g.relics}|${g.floor}|${idle}|${g.hero.x},${g.hero.y}|${g.axe?.x},${g.axe?.y}|${g.foes.map(f => [f.id, f.hp, f.x, f.y, !!f.plan])}`;
-  if (text === lastInfo) return;
-  lastInfo = text;
+}
+
+function showPlates(tip, catches, keys) {
   put_('floor', say('floor', { n: g.floor, world: world() }));
   $('hearts').innerHTML = Array.from({ length: g.max }, (_, i) => `<i class="${i < hpShown ? 'full' : ''}"></i>`).join('');
   $('hearts').setAttribute('role', 'img');
@@ -5197,6 +5206,46 @@ function draw(dt) {
   $('tip').classList.toggle('good', !!catches);
   put_('keys', keys);
   put_('relics', g.relics.map(relicName).join(' · '));
+}
+
+function draw(dt) {
+  if (state !== 'paused' && state !== 'help') clock += dt;
+  frames = (frames + 1) % 4;
+  shadows(scenes.length > 0 || state === 'title' || !!preview || !frames);
+  const playing = state === 'playing';
+  const idle = playing && !scenes.length && !g.over && !g.picks;
+  drawPath();
+  if (!idle) dots.visible = false;
+  music(98, g.floor > 6 ? [0, 1, 3, 5, 7, 8, 10] : [0, 2, 3, 5, 7, 8, 10], playing && g.floor % 3 === 0, playing || state === 'title');
+  const danger = awake() ? struckNext() : new Set();
+  marks.forEach((m, i) => {
+    m.visible = idle && danger.has(i);
+  });
+  surfaces.mark.opacity = calm() ? 0.9 : 0.85 + Math.sin(clock * 5) * 0.15;
+  drawFigures(dt, idle);
+  views.get('hero').held.visible = !g.axe && !axes[0].visible;
+  const hero = views.get('hero').group.position;
+  stepRing.position.set(hero.x, 0.03, hero.z);
+  stepRing.visible = idle;
+  const looks = idle && eye !== null;
+  eyeRing.visible = looks;
+  if (looks) eyeRing.position.set(px(eye % W), 0.05, pz(Math.floor(eye / W)));
+  $('spots').hidden = !looks;
+  $('mirror').inert = !awake() || !playing;
+  if (playing && g.picks && !$('picks').hidden && !$('choices').contains(document.activeElement))
+    $('choices').children[picked].focus({ preventScroll: true });
+  stepRing.scale.setScalar(1 + Math.sin(clock * 4) * 0.05);
+  drawThings(dt);
+  drawSparks(dt);
+  document.body.classList.toggle('playing', playing || state === 'paused');
+  const catches = idle && preview?.caught;
+  const tip = tipNow(looks, catches, idle);
+  const keys = say(looks ? 'keysLook' : aiming ? 'keysAim' : byMouse ? 'keysMouse' : 'keysMove');
+  tellAim(dt);
+  const text = `${eye}|${hpShown}|${g.max}|${tip}|${keys}|${g.relics}|${g.floor}|${idle}|${g.hero.x},${g.hero.y}|${g.axe?.x},${g.axe?.y}|${g.foes.map(f => [f.id, f.hp, f.x, f.y, !!f.plan])}`;
+  if (text === lastInfo) return;
+  lastInfo = text;
+  showPlates(tip, catches, keys);
   if (idle) mirror(say('hall'), squares(), eye ?? spotOf(g.hero), pressSquare);
 }
 // =============================================================================
