@@ -1,7 +1,6 @@
 // Hundreds of halls dealt by chance, with every kind of foe, floor and relic, and a few random turns in each.
 // The recording pins down every event, so any change to the rules shows up. Meant it? Run `npm run record`.
-import { test } from 'node:test';
-import assert from 'node:assert/strict';
+import { test, assert } from '../testlib/soft.js';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import * as D from '../src/rules.js';

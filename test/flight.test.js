@@ -1,5 +1,4 @@
-import { test } from 'node:test';
-import assert from 'node:assert/strict';
+import { test, assert } from '../testlib/soft.js';
 import * as D from '../src/rules.js';
 import { DOWN, LEFT, RIGHT, UP, hall } from '../testlib/helpers.js';
 

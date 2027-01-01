@@ -1,6 +1,5 @@
 // Everything the rules know by an id has a name, and what it does, in the words.
-import { test } from 'node:test';
-import assert from 'node:assert/strict';
+import { test, assert } from '../testlib/soft.js';
 import fs from 'node:fs';
 import * as D from '../src/rules.js';
 

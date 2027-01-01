@@ -1,6 +1,5 @@
 // What is read out: names of squares, and the few things of a turn that matter for the next.
-import { test } from 'node:test';
-import assert from 'node:assert/strict';
+import { test, assert } from '../testlib/soft.js';
 import * as D from '../src/rules.js';
 import * as L from '../src/look.js';
 import { hall } from '../testlib/helpers.js';
