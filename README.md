@@ -2,7 +2,7 @@
 
 A turn-based roguelike for [Omarchy](https://omarchy.org) Game Vibes. Take Sigurd, King Arthur, Perseus or Beowulf down nine floors to Fafnir with a single thrown weapon that bounces off walls, bumpers and enemies, and hits harder with every bounce. It follows your desktop theme, saves your run as you play, and keeps your best score.
 
-A companion to [Four Legends Pinball](https://github.com/JoaoGFarias/omarchy-four-legends-pinball-game) and [War of the Relics](https://github.com/JoaoGFarias/omarchy-war-of-the-relics-game).
+A companion to [Four Legends Pinball](https://github.com/lantern-row-games/omarchy-four-legends-pinball-game) and [War of the Relics](https://github.com/lantern-row-games/omarchy-war-of-the-relics-game).
 
 ![Perseus lining up a shot that bounces five times](screenshot.png)
 
@@ -13,7 +13,7 @@ The [story](docs/STORY.md) and the [walkthrough](docs/WALKTHROUGH.md) give every
 ## Install
 
 ```bash
-omarchy games vibes install https://github.com/JoaoGFarias/omarchy-four-legends-descent-game.git
+omarchy games vibes install https://github.com/lantern-row-games/omarchy-four-legends-descent-game.git
 ```
 
 It then appears in Game Vibes as **Four Legends: Descent**.
