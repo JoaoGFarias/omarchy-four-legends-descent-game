@@ -1,4 +1,28 @@
 window.T = {
+  set audio(context) {
+    _audio = context;
+    _places = null;
+    score_.bus = null;
+    hum_ = null;
+  },
+  get muted() {
+    return _muted;
+  },
+  get madeWorld() {
+    return madeWorld?.floor;
+  },
+  rest: () => renderer.setAnimationLoop(null),
+  listenNow,
+  known: known_,
+  humNow,
+  strikeWith,
+  foeVoice,
+  relicSound,
+  speakers,
+  sound,
+  noise,
+  volumes,
+  setVolume,
   show,
   calm,
   camera,

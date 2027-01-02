@@ -1,5 +1,3 @@
-const SOUND_KINDS = { effects: 5, surroundings: 5, voices: 5, music: 5 };
-
 // ---- Acting out what happened --------------------------------------------------------------------
 let scenes = [];
 let clock = 0; // steps still to be acted out: { time, start, run(0..1), end }
@@ -33,13 +31,15 @@ function hurtNow(event) {
   pop(p, `${event.dealt}${event.power > 1 ? ` ×${event.power}` : ''}`, event.power > 2 ? 'big' : '');
   burst(p, PALETTE.red, 8 + event.power * 4, 2.4 + event.power * 0.4);
   shake = Math.min(0.4, 0.06 + event.power * 0.05);
-  noise(0.12 + event.power * 0.03, 0.25, 900);
+  noise(0.12 + event.power * 0.03, 0.2, 900);
+  if (event.by === 'weapon') strikeWith(g.who, 0.72, 0.13);
   chime(event.power);
 }
 
 function fallNow(event) {
   const view = views.get(event.id);
   if (!view) return;
+  relicsWork(event, 0.25);
   burst(
     view.group.position,
     view.kind === 'fafnir' ? PALETTE.yellow : PALETTE.foreground,
@@ -47,7 +47,7 @@ function fallNow(event) {
     view.kind === 'fafnir' ? 6 : 3,
   );
   pop(view.group.position.clone().setY(0.5), `+${event.points}`, 'gain');
-  sound(230, 0.3, 'sawtooth', 60, 0.08);
+  foeVoice(view.kind, 'falls');
   if (view.kind === 'fafnir') {
     shake = 0.8;
     noise(1.2, 0.5, 400);
@@ -65,9 +65,14 @@ function wakeNow(event) {
   burst(view.group.position, PALETTE.orange, 50, 4);
   shake = 0.4;
   noise(0.8, 0.4, 320);
-  sound(90, 0.9, 'sawtooth', 190, 0.12);
+  foeVoice(view.kind, 'sees', { loud: 1.2 });
   herald(say('wakes', { who: say(`k_${view.kind}`) }), 3, true);
 }
+
+// What the hero's throw is without relics, and the relics of this turn, heard as each does its work.
+const ownThrow = () => ({ bite: me().bite, bounce: me().bounce, reach: REACH + (g.who === 2 ? 5 : 0) + 0.1 });
+let working = new Map();
+const relicsWork = (event, wait = 0) => working.get(event)?.forEach((relic, n) => relicSound(relic, wait + n * 0.15));
 
 const afterHit = event => (event.type === 'wake' ? wakeNow(event) : fallNow(event));
 
@@ -95,7 +100,8 @@ function playOut(events) {
           const view = hero();
           const a = points[1];
           view.face = Math.atan2(a.x - points[0].x, a.y - points[0].y);
-          noise(0.12, 0.14, 2600);
+          throwSound(g.who);
+          relicsWork(event);
         },
         run(t) {
           hero().body.rotation.x = -t * 0.25;
@@ -118,17 +124,21 @@ function playOut(events) {
           axe.position.set(px(lerp(a.x, b.x, u)), 0.42, pz(lerp(a.y, b.y, u)));
           while (seen < i) {
             const corner = points[seen++];
-            if (corner.kind === 'bumper') ping(Math.round(corner.x), Math.round(corner.y), corner);
+            if (corner.kind === 'bumper') {
+              ping(Math.round(corner.x), Math.round(corner.y));
+              if (has('thunder')) relicSound('thunder');
+            }
             if (corner.kind === 'wall') {
               burst(spot(corner.x, corner.y), PALETTE.yellow, 6, 1.8);
-              noise(0.05, 0.16, 3000);
+              strikeWith(g.who, 1);
               chime(corner.power);
             }
           }
           while (due[k] && due[k].d <= flown) {
             const { o, after } = due[k++];
             if (o.type === 'clang') clang(o);
-            else hurtNow(o);
+            else hurtNow({ ...o, by: 'weapon' });
+            relicsWork(o);
             after.forEach(afterHit);
           }
         },
@@ -136,7 +146,8 @@ function playOut(events) {
           while (due[k]) {
             const { o, after } = due[k++];
             if (o.type === 'clang') clang(o);
-            else hurtNow(o);
+            else hurtNow({ ...o, by: 'weapon' });
+            relicsWork(o);
             after.forEach(afterHit);
           }
           if (event.twin) axe.visible = false;
@@ -152,7 +163,7 @@ function playOut(events) {
           axes[0].position.lerpVectors(from, spot(event.x, event.y, 0.3), t);
         },
         end() {
-          noise(0.08, 0.16, 700);
+          strikeWith(g.who, 0.6, 0.11);
         },
       });
     } else if (event.type === 'catch') {
@@ -167,8 +178,10 @@ function playOut(events) {
         end() {
           axes[0].visible = false;
           pop(hero().group.position, event.gain ? `${say('caught')} +${event.gain}` : say('caught'), 'gain');
+          strikeWith(g.who, 1.5, 0.08);
           sound(660, 0.08, 'square', 990, 0.09);
           sound(990, 0.2, 'triangle', 1320, 0.12);
+          relicsWork(event);
           hero().squash = 1;
         },
       });
@@ -186,7 +199,7 @@ function playOut(events) {
       step(0.11, {
         start() {
           hero().face = Math.atan2(b.x - a.x, b.z - a.z);
-          noise(0.04, 0.07, 700);
+          stepSound();
         },
         run(t) {
           hero()
@@ -206,6 +219,7 @@ function playOut(events) {
         },
         end() {
           noise(0.1, 0.3, 500);
+          relicsWork(event);
         },
       });
       step(0.05, {
@@ -238,12 +252,14 @@ function playOut(events) {
         start() {
           burst(spot(event.x, event.y), PALETTE.orange, 34, 3.4);
           noise(0.5, 0.3, 900);
+          relicsWork(event);
         },
       });
     else if (event.type === 'hurt')
       step(0.09, {
         start() {
           hurtNow(event);
+          relicsWork(event);
         },
       });
     else if (event.type === 'clang' || event.type === 'wake')
@@ -290,8 +306,8 @@ function playOut(events) {
           bolt.position.copy(a).lerp(b, 0.5);
           bolt.scale.set(0.07, 0.07, a.distanceTo(b));
           bolt.lookAt(b);
-          sound(1700, 0.12, 'sawtooth', 500, 0.07);
           noise(0.1, 0.2, 5000);
+          relicsWork(event);
         },
         end() {
           bolt.position.y = -5;
@@ -301,7 +317,7 @@ function playOut(events) {
       step(0.2, {
         start() {
           pop(hero().group.position, say('warded'), 'gain');
-          sound(300, 0.3, 'sine', 600, 0.18);
+          relicsWork(event);
         },
       });
     else if (event.type === 'rise')
@@ -311,7 +327,8 @@ function playOut(events) {
           if (foe && !views.has(foe.id)) addView(foe);
           const view = views.get(event.id);
           if (view) burst(view.group.position, PALETTE.orange, 20, 2);
-          sound(110, 0.3, 'sawtooth', 170, 0.07);
+          if (view) foeVoice(view.kind, 'sees');
+          known_.add(event.id);
         },
       });
     else if (event.type === 'clear')
@@ -319,6 +336,7 @@ function playOut(events) {
         start() {
           hpShown = g.hp;
           [523, 659, 784].forEach((f, i) => setTimeout(() => sound(f, 0.25, 'triangle', f, 0.14), i * 90));
+          relicsWork(event, 0.4);
         },
       });
   }
@@ -501,6 +519,7 @@ function enter() {
   }
   drawFloor();
   syncViews();
+  newFloorSound();
   axes.forEach(a => {
     a.visible = false;
   });
@@ -641,11 +660,12 @@ function doOrder(order) {
   const was = new Map(g.foes.map(f => [f.id, f]));
   const events = act(order);
   if (!events) {
-    sound(160, 0.1, 'square', 120, 0.05);
+    refused();
     if (order.go) urge(say('inWay', { what: say(`t_${tileAt(g.hero.x + order.go[0], g.hero.y + order.go[1])}`) }));
     return;
   }
   eye = null;
+  working = relicsAtWork(events, g.relics, { was, by: ownThrow(), sped: g.sped, left: g.foes.length });
   playOut([...events]);
   report(events, was);
   aiming = false;
@@ -747,7 +767,7 @@ function lookAt(i) {
 // Turns the weapon toward a square; the same square again throws.
 function aimAt(i) {
   if (g.axe) {
-    sound(160, 0.1, 'square', 120, 0.05);
+    refused();
     return herald(say(`fetch_${me().weapon}`));
   }
   const dx = (i % W) - g.hero.x;
@@ -826,6 +846,7 @@ function pickRelic() {
   if (choose || wasPressed('action')) {
     choose = false;
     sound(587, 0.3, 'triangle', 880, 0.15);
+    relicSound(g.picks[picked], 0.3);
     takeRelic(picked);
     enter();
     keep();
@@ -904,7 +925,7 @@ function update(dt) {
     const y = Math.floor(eye / W) + dy;
     if (dx || dy) {
       if (inside(x, y)) lookAt(y * W + x);
-      else sound(160, 0.1, 'square', 120, 0.05);
+      else refused();
     }
     return;
   }
@@ -927,7 +948,7 @@ function update(dt) {
     }
     if (wasPressed('action')) {
       if (g.axe) {
-        sound(160, 0.1, 'square', 120, 0.05);
+        refused();
         herald(say(`fetch_${me().weapon}`));
       } else {
         aiming = true;
@@ -1157,6 +1178,7 @@ function draw(dt) {
     m.visible = idle && danger.has(i);
   });
   surfaces.mark.opacity = calm() ? 0.9 : 0.85 + Math.sin(clock * 5) * 0.15;
+  listenNow(dt, idle, playing, danger);
   drawFigures(dt, idle);
   views.get('hero').held.visible = !g.axe && !axes[0].visible;
   const hero = views.get('hero').group.position;

@@ -3,7 +3,8 @@
 // say whether a sound is good.
 //
 // SOUND_LIST comes from list.js: [{ name, says, play, each, seconds }]. play: makes the sound, as the game does. each: called 60
-// times a second instead, for music and surroundings. seconds: how long to record (2 if left out). Both see everything in the
+// times a second instead, for music and surroundings. seconds: how long to record (2 if left out).
+// alone: it never comes together with the others, as two weapons of which the hero has one. Both see everything in the
 // page. forgetSounds(): lets go of audio nodes that the game itself keeps, since every recording has an audio context of its own.
 const RATE_ = 48000;
 // A compressor that has just begun damps everything for a moment, and in silence it stands still. So each recording begins with a
@@ -148,7 +149,7 @@ async function showSounds() {
   const everything = {
     name: 'All of them at once',
     says: 'Never in the game: shows that nothing crackles',
-    play: () => SOUND_LIST.forEach(one => one.play?.()),
+    play: () => SOUND_LIST.forEach(one => one.alone || one.play?.()),
     seconds: 3,
   };
   for (const one of [...SOUND_LIST, everything]) {

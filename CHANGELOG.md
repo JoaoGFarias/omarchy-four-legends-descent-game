@@ -4,6 +4,14 @@ Numbers are MAJOR.MINOR.PATCH. MAJOR: something saved or shared from before no l
 
 ## Next
 
+- Each of the nine worlds has its own sound: woods, air like glass, water, high wind, forges, dripping dark, ice, near silence, and fire. Your steps change with the ground.
+- Striped squares hum before they are struck, louder the nearer they are, and higher when you stand on one.
+- Each legend's weapon sounds like what it is: iron, steel, bronze or bone. You hear it fly, bounce, hit, fall and come back.
+- Each kind of enemy has a voice: once when it notices you, and once when it falls. Grendel, the Cyclops and Fafnir are heard a floor early, through the ground.
+- Each relic is heard when it does its work, and when you choose it. A heart beats while you have one left.
+- What can't be done is two dull knocks, no longer a tone like many others.
+- Options: a volume for everything, and one each for effects, surroundings, voices and music. Nothing that matters is told by sound alone.
+
 ## 1.1.0 (2027-01-02)
 
 - The Sandals of Hermes give one free turn, and the next only after the enemies have had theirs. Before, one good throw could go on for ever, and Fafnir never acted. Runs already saved go on, with the new rule.

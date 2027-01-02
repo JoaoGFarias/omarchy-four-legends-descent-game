@@ -53,6 +53,7 @@ With a gamepad, the stick or the cross stands for the arrows. A aims and throws,
 ## For everyone
 
 - English, Portuguese, Spanish, French, German and Chinese (Simplified). It follows your system, or choose in the options. The translations were made by an AI and no native speaker has checked them yet, so corrections are welcome.
+- Volumes in the options, each down to off: everything, effects, surroundings, voices, music. What you hear you can also see or have read out.
 - Playable by keyboard alone, with a gamepad, or with a mouse. The hall, the turns and the results are also there for screen readers: squares have names, and after each turn you hear who is hurt, where your weapon lies, which enemy is nearest, and, if a blow is about to land on you, where you would be safe. This has been checked only by automated tests so far.
 - Options (O) for less movement and no glow. Less movement is the default if your system asks for it. Text colours are adjusted where a theme would make them hard to read.
 - If something goes wrong, the options have a log to look at or save. It stays on your computer, and leaves out file paths.
