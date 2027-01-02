@@ -3242,8 +3242,7 @@ function act(order) {
       for (const hit of thrown.hits) {
         const foe = g.foes.find(o => o.id === hit.id);
         if (foe) {
-          if (hit.dealt) hurtFoe(foe, hit.dealt, hit.power);
-          else told.push({ type: 'clang', id: foe.id });
+          hurtFoe(foe, hit.dealt, hit.power);
           told.at(-1).d ??= hit.d;
           if (hit.dealt && has('storm')) sparks.add(hit);
         }
