@@ -48,6 +48,7 @@ async () => {
     return offline.startRendering();
   };
 
+  T.rest(); // the title has music, which would be recorded too
   // At full volume a sound is what it was before there were volumes: a compressor and nothing else.
   const old = new OfflineAudioContext(2, 48000 * (START + 0.5), 48000);
   const press = old.createDynamicsCompressor();
@@ -78,6 +79,7 @@ async () => {
   });
   out.neverClips = peak(crowd) > 0.8 && peak(crowd) <= 1;
   if (!out.neverClips) errs.push(`many sounds at once reach ${peak(crowd)}`);
+  T.goOn();
 
   // The options.
   key('o', 'KeyO');

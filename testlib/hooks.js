@@ -12,6 +12,7 @@ window.T = {
     return madeWorld?.floor;
   },
   rest: () => renderer.setAnimationLoop(null),
+  goOn: () => renderer.setAnimationLoop(frame),
   listenNow,
   known: known_,
   humNow,
