@@ -84,7 +84,7 @@ After a floor you heal 1 and choose one of three relics. A cleared floor gives 1
 | Zeus's thunder | Bumpers add 3 |
 | Aegis | Shield-bearers cannot shrug off a throw |
 | Sleipnir | Fell two in one turn and enemies lose theirs |
-| Sandals of Hermes | Catching after a hit costs no turn |
+| Sandals of Hermes | Catching after a hit costs no turn, once between two enemy turns |
 | Medusa's gaze | A hit of 4 or more that does not fell turns to stone for 2 turns |
 | Storm of Thor | Every hit sparks 1 damage to another enemy within 2 |
 | Embers of Muspel | Those who fall in fire burst, 2 damage around |

@@ -154,6 +154,7 @@ export function nextFloor() {
   g.picks = null;
   g.guard = has('awe');
   g.charged = false;
+  g.sped = false;
   const boss = g.floor === 9;
   deal(g.floor);
   for (;;) {
@@ -580,7 +581,8 @@ export function act(order) {
       told.push({ type: 'catch', gain });
     } else told.push({ type: 'land', ...main.land });
     pickUp();
-    if (main.caught && has('hermes') && main.hits.some(h => h.dealt)) free = true;
+    // The sandals give one free turn, then the foes must have had theirs. Without that, one good throw could go on for ever.
+    if (main.caught && has('hermes') && !g.sped && main.hits.some(h => h.dealt)) free = g.sped = true;
   } else if (order.go) {
     const [dx, dy] = order.go;
     const x = g.hero.x + dx;
@@ -598,7 +600,10 @@ export function act(order) {
       pickUp();
     }
   }
-  if (g.foes.length && !free && !(has('sleipnir') && felled > 1)) foePhase();
+  if (g.foes.length && !free && !(has('sleipnir') && felled > 1)) {
+    foePhase();
+    g.sped = false;
+  }
   if (!g.foes.length && !g.over) {
     g.score += 100 * g.floor * (g.level + 1);
     g.hp = Math.min(g.max, g.hp + 1 + (has('grail') ? 1 : 0));

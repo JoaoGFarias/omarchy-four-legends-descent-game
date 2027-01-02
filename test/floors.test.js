@@ -29,6 +29,7 @@ test('a run starts at the top with full hearts', () => {
     axe: null,
     throws: 0,
     charged: false,
+    sped: false,
     guard: false,
     picks: null,
     over: null,

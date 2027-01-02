@@ -570,13 +570,53 @@ test('Draupnir sends a second one with every third throw', () => {
 
 test('Hermes makes a catch after a hit free, and only that', () => {
   const [t, other] = hall([FOE('troll', 6, 3, still), AWAY], { relics: ['hermes'] });
-  D.act({ throw: UP });
-  assert.deepEqual([t.hp, other.stun], [4, 99]);
   D.act({ throw: DOWN });
   assert.equal(other.stun, 98);
+  D.act({ throw: UP });
+  assert.deepEqual([t.hp, other.stun], [4, 98]);
+  D.act({});
   D.g.relics = [];
   D.act({ throw: UP });
-  assert.equal(other.stun, 97);
+  assert.equal(other.stun, 96);
+});
+
+test('Hermes gives one free turn, and the next only after the foes have had theirs', () => {
+  const [dragon] = hall([{ kind: 'fafnir', x: 6, y: 0 }], { floor: 9, relics: ['hermes'] });
+  const turns = [];
+  for (let n = 0; n < 5; n++) {
+    D.g.hp = 5;
+    D.act({ throw: UP });
+    turns.push([dragon.hp, dragon.turn ?? 0]);
+  }
+  assert.deepEqual(turns, [
+    [13, 0],
+    [12, 1],
+    [11, 1],
+    [10, 2],
+    [9, 2],
+  ]);
+  D.act({});
+  assert.equal(D.g.sped, false);
+});
+
+test('a turn that Sleipnir takes from the foes does not give Hermes a new one', () => {
+  const foes = hall([FOE('wolf', 6, 3, still), FOE('wolf', 6, 1, still), FOE('troll', 6, 0, still), AWAY], {
+    relics: ['hermes', 'sleipnir'],
+    sped: true,
+  });
+  D.act({ throw: UP });
+  assert.deepEqual([foes[3].stun, D.g.sped], [99, true]);
+});
+
+test('Hermes starts every floor afresh, and a run saved before this rule goes on', () => {
+  hall([AWAY], { relics: ['hermes'], sped: true });
+  D.nextFloor();
+  assert.equal(D.g.sped, false);
+  const old = hall([FOE('troll', 6, 3, still), AWAY], { relics: ['hermes'] });
+  delete D.g.sped;
+  D.resume(D.restore(JSON.parse(JSON.stringify(D.g))));
+  D.act({ throw: UP });
+  assert.deepEqual([D.g.foes.map(f => f.stun), D.g.sped], [old.map(f => f.stun), true]);
 });
 
 test('Sleipnir skips the foes after two fall in one turn', () => {
