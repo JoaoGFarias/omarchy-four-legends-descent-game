@@ -1,3 +1,5 @@
+const SOUND_KINDS = { effects: 5, surroundings: 5, voices: 5, music: 5 };
+
 // ---- Acting out what happened --------------------------------------------------------------------
 let scenes = [];
 let clock = 0; // steps still to be acted out: { time, start, run(0..1), end }
