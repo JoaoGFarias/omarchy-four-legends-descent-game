@@ -185,10 +185,61 @@ test('fire swallows small foes, and burns bosses', () => {
     { type: 'die', id: 50, points: 200, x: 6, y: 4, power: 2, last: false },
   ]);
   const [b] = hall([FOE('grendel', 6, 6, still)], {}, { fire: [[6, 5]] });
-  assert.deepEqual(types(shove()), ['shove', 'hurt', 'slide', 'burn', 'hurt', 'slide']);
-  assert.deepEqual([spot(b), b.hp], [[6, 6], 3]);
-  hall([FOE('grendel', 6, 6, { ...still, hp: 4 }), AWAY], {}, { fire: [[6, 5]] });
+  assert.deepEqual(types(shove()), ['shove', 'hurt', 'slide', 'burn', 'hurt', 'wake', 'slide']);
+  assert.deepEqual([spot(b), b.hp], [[6, 6], 4]);
+  hall([FOE('grendel', 6, 6, { ...still, hp: 4, acted: true }), AWAY], {}, { fire: [[6, 5]] });
   assert.deepEqual(types(shove()), ['shove', 'hurt', 'slide', 'burn', 'hurt', 'die']);
+});
+
+test('a boss goes no lower than half its health until it has had a turn', () => {
+  const left = more => D.spared(FOE(more.kind ?? 'fafnir', 6, 0, more));
+  assert.deepEqual(
+    [{}, { hp: 7 }, { hp: 6 }, { acted: true }, { kind: 'cyclops' }, { kind: 'grendel' }, { kind: 'troll' }].map(more =>
+      left({ hp: D.KIND[more.kind ?? 'fafnir'].hp, ...more }),
+    ),
+    [7, 7, 0, 0, 5, 4, 0],
+  );
+});
+
+test('a blow wakes a boss at half its health, out of stone too, and the next ones are blocked', () => {
+  let told;
+  const hurt = (foe, dealt, power) => {
+    told.length = 0;
+    D.hurtFoe(foe, dealt, power);
+    return [types(told), foe.hp, foe.stun];
+  };
+  const [f] = hall([FOE('fafnir', 6, 0, { stun: 3 })], { floor: 9, relics: ['medusa'] });
+  told = D.act({}); // what happens next is told here too
+  assert.deepEqual(hurt(f, 6, 6), [['hurt'], 8, 2]);
+  assert.deepEqual(hurt(f, 9, 9), [['hurt', 'wake'], 7, 0]);
+  assert.deepEqual(hurt(f, 9, 9), [['clang'], 7, 0]);
+  f.acted = true;
+  assert.deepEqual(hurt(f, 3, 3), [['hurt'], 4, 0]);
+  assert.deepEqual(hurt(f, 9, 9), [['hurt', 'die'], 0, 0]);
+  const [weak] = hall([FOE('fafnir', 6, 0, { hp: 6, stun: 1 })], { floor: 9 });
+  told = D.act({}); // from a run saved before this rule
+  assert.deepEqual(hurt(weak, 9, 9), [['hurt', 'die'], 0, 0]);
+});
+
+test('the aiming line knows that a boss holds out', () => {
+  const [f] = hall([FOE('fafnir', 6, 0, { ...still, hp: 8 })], { floor: 9 });
+  const dealt = () => D.flight(UP, 5).hits[0];
+  assert.deepEqual([dealt().dealt, dealt().left], [1, 7]);
+  f.hp = 7;
+  assert.deepEqual([dealt().dealt, dealt().left], [0, 7]);
+  f.acted = true;
+  assert.deepEqual([dealt().dealt, dealt().left], [6, 1]);
+});
+
+test('a strike or a step is a turn, and making ready is none', () => {
+  const [f] = hall([FOE('fafnir', 6, 0)], { floor: 9, hp: 9 });
+  D.act({});
+  assert.deepEqual([!!f.plan, f.acted], [true, undefined]);
+  D.act({});
+  assert.equal(f.acted, true);
+  const [c] = hall([FOE('cyclops', 3, 2)]);
+  D.act({});
+  assert.deepEqual([spot(c).join() !== '3,2', c.acted], [true, true]);
 });
 
 test('embers burst over everyone beside the fire', () => {
@@ -487,7 +538,7 @@ test('he draws breath now and then, more often when the game is gentle', () => {
     [
       [2, 3, 4, 6, 7, 8, 10],
       [3, 5, 7, 10],
-      [3, 7],
+      [3, 5, 7, 10],
     ],
   );
 });

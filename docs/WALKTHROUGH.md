@@ -32,8 +32,8 @@ A shove does 1 damage and pushes up to 3 squares, and spoils the blow being prep
 | Level | Effect |
 | --- | --- |
 | Gentle | 3 more hearts. Fafnir rests every second turn |
-| Even | Usual. Fafnir rests every fifth turn |
-| Fierce | One more enemy on each floor, every enemy but a boss has 1 more health, Fafnir hardly rests |
+| Even | Usual. Fafnir rests every fifth turn, and so on Fierce |
+| Fierce | One more enemy on each floor, every enemy but a boss has 1 more health |
 
 ## Enemies
 
@@ -47,6 +47,8 @@ A shove does 1 damage and pushes up to 3 squares, and spoils the blow being prep
 | Grendel | 7 | 2 | 2 | All around | 500 |
 | Cyclops | 9 | 1 | 2 | A long line, through bodies | 900 |
 | Fafnir | 14 | 0 | 2 | Sweeps of fire | 1,500 |
+
+A boss wakes at half its health (Grendel 4, the Cyclops 5, Fafnir 7). It shakes off stone and sleep, and no hit takes it lower until it has struck or taken a step. A bright frame around its number shows this, and the aiming line says that it blocks.
 
 Points are multiplied by the power of the felling hit.
 

@@ -27,11 +27,13 @@
   #spots { position: fixed; inset: 0; overflow: hidden; pointer-events: none; font-size: 11px; line-height: 1; color: var(--text); text-shadow: 0 0 3px var(--background), 0 0 3px var(--background), 0 0 2px var(--background); } #spots span { position: absolute; }
   .tag { position: absolute; left: 0; top: 0; padding: 1px 6px; border-radius: 6px; font-size: 15px; line-height: 19px; white-space: nowrap; background: color-mix(in srgb, var(--background) 88%, transparent); border: 1px solid color-mix(in srgb, var(--foreground) 40%, transparent); }
   .tag svg { width: 13px; height: 13px; margin-right: 4px; vertical-align: -2px; fill: currentColor; }
+  .tag.spared { box-shadow: 0 0 0 2px var(--background), 0 0 0 5px var(--yellow); }
   .tag.angry { border-color: var(--red); color: var(--red-text); } .tag.hit { background: var(--yellow); color: var(--background); border-color: var(--yellow); }
   .pop { position: absolute; transform: translate(-50%, -50%); font-size: 26px; font-weight: 800; color: var(--yellow-text); white-space: nowrap; text-shadow: 0 0 5px var(--background), 0 0 5px var(--background), 0 0 2px var(--background); animation: rise 1s ease-out forwards; }
   .pop.big { font-size: 38px; color: var(--orange-text); } .pop.ouch { font-size: 36px; color: var(--red-text); } .pop.gain { color: var(--green-text); font-size: 22px; }
   @keyframes rise { 0% { margin-top: 10px; scale: .5; } 18% { scale: 1.25; } 30% { scale: 1; } 100% { margin-top: -52px; opacity: 0; } }
   #herald { position: fixed; left: 50%; top: 14%; transform: translate(-50%, -14px); padding: 10px 30px; border-radius: 10px; font-size: 30px; font-weight: 700; opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; background: color-mix(in srgb, var(--background) 90%, transparent); border: 2px solid var(--accent); }
+  #herald { width: max-content; max-width: 88vw; box-sizing: border-box; text-align: center; } #herald.low { top: auto; bottom: 9%; font-size: min(22px, 4.4vh); }   /* low: clear of the dragon */
   #herald.show { opacity: 1; transform: translate(-50%, 0); }
   #panel { position: fixed; inset: auto 20px 14px 20px; display: flex; align-items: center; gap: 12px; font-size: 16px; pointer-events: none; } #tip { font-weight: 700; } #tip.good { color: var(--green-text); } #relics { margin-left: auto; color: var(--yellow-text); } #relics:empty { visibility: hidden; }
   #picks { position: fixed; inset: 0; display: grid; place-items: center; text-align: center; background: color-mix(in srgb, var(--background) 45%, transparent); }

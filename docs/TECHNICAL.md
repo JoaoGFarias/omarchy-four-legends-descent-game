@@ -31,7 +31,7 @@
 
 ## State and saves
 
-A run is one plain object, `g` in `rules.js`. `act(order)` changes it and returns what happened. `flight` works out a throw without changing anything, and the aiming line uses it too. Chance comes from the run's seed, dealt anew for each floor, so a seed is always the same descent. `fatal` tries an order on a copy.
+A run is one plain object, `g` in `rules.js`. `act(order)` changes it and returns what happened. `flight` works out a throw without changing anything, and the aiming line uses it too. Chance comes from the run's seed, dealt anew for each floor, so a seed is always the same descent. `fatal` tries an order on a copy. `spared` is the health below which a boss can't be taken yet.
 
 Saves are in the browser's storage under `omarchy-game:four-legends-descent:`. `state` is the run, removed when it ends. `hero` and `level` keep the choices, `daily` the best of today's run, `best` the best score. The shared frame keeps language, comfort, sound, keys and a log.
 

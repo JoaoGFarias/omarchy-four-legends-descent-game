@@ -87,6 +87,9 @@ export const HEROES = [
   { weapon: 'shield', hp: 5, bounce: 7, bite: 1, shove: 0 },
   { weapon: 'sword', hp: 8, bounce: 3, bite: 1, shove: 1 },
 ];
+// A boss wakes at half its health: no blow takes it lower until it has had a turn of its own, a strike or a step.
+export const halfOf = foe => Math.ceil(KIND[foe.kind].hp / 2);
+export const spared = foe => (KIND[foe.kind].boss && !foe.acted && foe.hp >= halfOf(foe) ? halfOf(foe) : 0);
 export let g; // the run: { floor, score, hp, max, relics, hero, axe, foes, tiles, ... }
 let nextId = 1;
 const between = (v, low, high) => Math.max(low, Math.min(high, v));
@@ -298,7 +301,7 @@ export function flight(angle, bonus = 0) {
       const far = Math.hypot(ox, oy);
       if (!under(far, edge)) continue;
       const blocked = foe.kind === 'shield' && power < 2 && !has('aegis');
-      const dealt = blocked ? 0 : Math.min(power, hp.get(foe.id));
+      const dealt = blocked ? 0 : Math.min(power, hp.get(foe.id) - spared(foe));
       hp.set(foe.id, hp.get(foe.id) - dealt);
       rest.set(foe.id, flown);
       hits.push({ id: foe.id, dealt, left: hp.get(foe.id), power, d: flown, x: foe.x, y: big ? 1 : foe.y });
@@ -323,13 +326,22 @@ export function flight(angle, bonus = 0) {
 let told;
 let felled;
 export function hurtFoe(foe, dealt, power = 1) {
-  dealt = Math.min(dealt, foe.hp);
+  const least = spared(foe);
+  dealt = Math.min(dealt, foe.hp - least);
+  if (!dealt) {
+    told.push({ type: 'clang', id: foe.id });
+    return;
+  }
   foe.hp -= dealt;
   g.bestHit = Math.max(g.bestHit, power);
   told.push({ type: 'hurt', id: foe.id, dealt, left: foe.hp, power });
   if (foe.hp > 0 && power > 3 && has('medusa')) {
     foe.stun = 2;
     foe.plan = null;
+  }
+  if (least && foe.hp === least) {
+    foe.stun = 0;
+    told.push({ type: 'wake', id: foe.id });
   }
   if (foe.hp <= 0) {
     g.foes = g.foes.filter(o => o !== foe);
@@ -484,6 +496,7 @@ export function foePhase() {
       const cells = threat(foe);
       const hitHero = cells.some(([x, y]) => isHero(x, y));
       foe.plan = null;
+      foe.acted = true;
       told.push({ type: 'strike', id: foe.id, cells, kind: foe.kind });
       if (hitHero) hurtHero(KIND[foe.kind].hit, foe.kind);
       for (const o of [...g.foes]) if (cells.some(([x, y]) => covers(o, x, y))) hurtFoe(o, KIND[foe.kind].hit, 2);
@@ -491,7 +504,7 @@ export function foePhase() {
     }
     if (foe.kind === 'fafnir') {
       foe.turn = (foe.turn ?? 0) + 1;
-      foe.plan = foe.turn % [2, 5, 99][g.level] === 0 ? null : dragonPlan(foe);
+      foe.plan = foe.turn % (g.level ? 5 : 2) === 0 ? null : dragonPlan(foe);
       continue;
     } // he draws breath now and then
     foe.plan = prepare(foe);
@@ -506,6 +519,7 @@ export function foePhase() {
       if (!ways.length || rank(...ways[0]) > rank(foe.x, foe.y)) break;
       const from = [foe.x, foe.y];
       [foe.x, foe.y] = ways[0];
+      foe.acted = true;
       told.push({ type: 'slide', id: foe.id, path: [from, ways[0]], walk: true });
       foe.plan = prepare(foe);
     }

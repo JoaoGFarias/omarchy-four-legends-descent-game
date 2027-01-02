@@ -5,6 +5,7 @@ window.T = {
   comfort,
   sun,
   sinceEnd,
+  spared,
   name: NAME,
   words: WORDS[LANG],
   end() {

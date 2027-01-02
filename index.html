@@ -27,11 +27,13 @@
   #spots { position: fixed; inset: 0; overflow: hidden; pointer-events: none; font-size: 11px; line-height: 1; color: var(--text); text-shadow: 0 0 3px var(--background), 0 0 3px var(--background), 0 0 2px var(--background); } #spots span { position: absolute; }
   .tag { position: absolute; left: 0; top: 0; padding: 1px 6px; border-radius: 6px; font-size: 15px; line-height: 19px; white-space: nowrap; background: color-mix(in srgb, var(--background) 88%, transparent); border: 1px solid color-mix(in srgb, var(--foreground) 40%, transparent); }
   .tag svg { width: 13px; height: 13px; margin-right: 4px; vertical-align: -2px; fill: currentColor; }
+  .tag.spared { box-shadow: 0 0 0 2px var(--background), 0 0 0 5px var(--yellow); }
   .tag.angry { border-color: var(--red); color: var(--red-text); } .tag.hit { background: var(--yellow); color: var(--background); border-color: var(--yellow); }
   .pop { position: absolute; transform: translate(-50%, -50%); font-size: 26px; font-weight: 800; color: var(--yellow-text); white-space: nowrap; text-shadow: 0 0 5px var(--background), 0 0 5px var(--background), 0 0 2px var(--background); animation: rise 1s ease-out forwards; }
   .pop.big { font-size: 38px; color: var(--orange-text); } .pop.ouch { font-size: 36px; color: var(--red-text); } .pop.gain { color: var(--green-text); font-size: 22px; }
   @keyframes rise { 0% { margin-top: 10px; scale: .5; } 18% { scale: 1.25; } 30% { scale: 1; } 100% { margin-top: -52px; opacity: 0; } }
   #herald { position: fixed; left: 50%; top: 14%; transform: translate(-50%, -14px); padding: 10px 30px; border-radius: 10px; font-size: 30px; font-weight: 700; opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; background: color-mix(in srgb, var(--background) 90%, transparent); border: 2px solid var(--accent); }
+  #herald { width: max-content; max-width: 88vw; box-sizing: border-box; text-align: center; } #herald.low { top: auto; bottom: 9%; font-size: min(22px, 4.4vh); }   /* low: clear of the dragon */
   #herald.show { opacity: 1; transform: translate(-50%, 0); }
   #panel { position: fixed; inset: auto 20px 14px 20px; display: flex; align-items: center; gap: 12px; font-size: 16px; pointer-events: none; } #tip { font-weight: 700; } #tip.good { color: var(--green-text); } #relics { margin-left: auto; color: var(--yellow-text); } #relics:empty { visibility: hidden; }
   #picks { position: fixed; inset: 0; display: grid; place-items: center; text-align: center; background: color-mix(in srgb, var(--background) 45%, transparent); }
@@ -533,6 +535,7 @@ const WORDS = {
     t_wall: 'wall',
     hitFor: '{who} for {n}',
     hitNot: '{who}, blocked',
+    wakes: '{who} wakes! It holds at half health until it has acted',
     landsAt: 'Lands at {at}',
     keysLook: 'Arrows look around, no turn spent · K next enemy · Space aims there · L back',
     kLook: 'Look around, with the name of each square. Costs no turn',
@@ -678,6 +681,7 @@ const WORDS = {
     t_wall: 'parede',
     hitFor: '{who} com {n}',
     hitNot: '{who}, bloqueado',
+    wakes: '{who} desperta! Fica com metade da vida até agir',
     landsAt: 'Cai em {at}',
     keysLook: 'Setas olham em volta, sem gastar turno · K próximo inimigo · Espaço mira lá · L volta',
     kLook: 'Olhar em volta, com o nome de cada casa. Não gasta turno',
@@ -823,6 +827,7 @@ const WORDS = {
     t_wall: 'muro',
     hitFor: '{who} con {n}',
     hitNot: '{who}, bloqueado',
+    wakes: '¡{who} despierta! Aguanta con media vida hasta que actúe',
     landsAt: 'Cae en {at}',
     keysLook: 'Las flechas miran alrededor sin gastar turno · K siguiente enemigo · Espacio apunta allí · L vuelve',
     kLook: 'Mirar alrededor, con el nombre de cada casilla. No gasta turno',
@@ -968,6 +973,7 @@ const WORDS = {
     t_wall: 'mur',
     hitFor: '{who} pour {n}',
     hitNot: '{who}, bloqué',
+    wakes: '{who} s’éveille ! Il tient à mi-vie jusqu’à son tour',
     landsAt: 'Tombe en {at}',
     keysLook: 'Flèches : regarder sans jouer de tour · K ennemi suivant · Espace y vise · L retour',
     kLook: 'Regarder autour, avec le nom de chaque case. Ne coûte pas de tour',
@@ -1113,6 +1119,7 @@ const WORDS = {
     t_wall: 'Wand',
     hitFor: '{who} mit {n}',
     hitNot: '{who}, geblockt',
+    wakes: '{who} erwacht! Bis zu seinem Zug hält er die halbe Lebenskraft',
     landsAt: 'Landet auf {at}',
     keysLook: 'Pfeile schauen umher, ohne Zug · K nächster Gegner · Leertaste zielt dorthin · L zurück',
     kLook: 'Umherschauen, mit dem Namen jedes Feldes. Kostet keinen Zug',
@@ -1258,6 +1265,7 @@ const WORDS = {
     t_wall: '墙壁',
     hitFor: '{who}（{n} 点伤害）',
     hitNot: '{who}（被格挡）',
+    wakes: '{who}苏醒了！在它行动之前，生命不会低于一半',
     landsAt: '将落在 {at}',
     keysLook: '方向键环顾，不消耗回合 · K 下一个敌人 · 空格瞄准该处 · L 返回',
     kLook: '环顾四周，读出每一格的名称，不消耗回合',
@@ -2749,6 +2757,9 @@ const HEROES = [
   { weapon: 'shield', hp: 5, bounce: 7, bite: 1, shove: 0 },
   { weapon: 'sword', hp: 8, bounce: 3, bite: 1, shove: 1 },
 ];
+// A boss wakes at half its health: no blow takes it lower until it has had a turn of its own, a strike or a step.
+const halfOf = foe => Math.ceil(KIND[foe.kind].hp / 2);
+const spared = foe => (KIND[foe.kind].boss && !foe.acted && foe.hp >= halfOf(foe) ? halfOf(foe) : 0);
 let g; // the run: { floor, score, hp, max, relics, hero, axe, foes, tiles, ... }
 let nextId = 1;
 const between = (v, low, high) => Math.max(low, Math.min(high, v));
@@ -2960,7 +2971,7 @@ function flight(angle, bonus = 0) {
       const far = Math.hypot(ox, oy);
       if (!under(far, edge)) continue;
       const blocked = foe.kind === 'shield' && power < 2 && !has('aegis');
-      const dealt = blocked ? 0 : Math.min(power, hp.get(foe.id));
+      const dealt = blocked ? 0 : Math.min(power, hp.get(foe.id) - spared(foe));
       hp.set(foe.id, hp.get(foe.id) - dealt);
       rest.set(foe.id, flown);
       hits.push({ id: foe.id, dealt, left: hp.get(foe.id), power, d: flown, x: foe.x, y: big ? 1 : foe.y });
@@ -2985,13 +2996,22 @@ function flight(angle, bonus = 0) {
 let told;
 let felled;
 function hurtFoe(foe, dealt, power = 1) {
-  dealt = Math.min(dealt, foe.hp);
+  const least = spared(foe);
+  dealt = Math.min(dealt, foe.hp - least);
+  if (!dealt) {
+    told.push({ type: 'clang', id: foe.id });
+    return;
+  }
   foe.hp -= dealt;
   g.bestHit = Math.max(g.bestHit, power);
   told.push({ type: 'hurt', id: foe.id, dealt, left: foe.hp, power });
   if (foe.hp > 0 && power > 3 && has('medusa')) {
     foe.stun = 2;
     foe.plan = null;
+  }
+  if (least && foe.hp === least) {
+    foe.stun = 0;
+    told.push({ type: 'wake', id: foe.id });
   }
   if (foe.hp <= 0) {
     g.foes = g.foes.filter(o => o !== foe);
@@ -3146,6 +3166,7 @@ function foePhase() {
       const cells = threat(foe);
       const hitHero = cells.some(([x, y]) => isHero(x, y));
       foe.plan = null;
+      foe.acted = true;
       told.push({ type: 'strike', id: foe.id, cells, kind: foe.kind });
       if (hitHero) hurtHero(KIND[foe.kind].hit, foe.kind);
       for (const o of [...g.foes]) if (cells.some(([x, y]) => covers(o, x, y))) hurtFoe(o, KIND[foe.kind].hit, 2);
@@ -3153,7 +3174,7 @@ function foePhase() {
     }
     if (foe.kind === 'fafnir') {
       foe.turn = (foe.turn ?? 0) + 1;
-      foe.plan = foe.turn % [2, 5, 99][g.level] === 0 ? null : dragonPlan(foe);
+      foe.plan = foe.turn % (g.level ? 5 : 2) === 0 ? null : dragonPlan(foe);
       continue;
     } // he draws breath now and then
     foe.plan = prepare(foe);
@@ -3168,6 +3189,7 @@ function foePhase() {
       if (!ways.length || rank(...ways[0]) > rank(foe.x, foe.y)) break;
       const from = [foe.x, foe.y];
       [foe.x, foe.y] = ways[0];
+      foe.acted = true;
       told.push({ type: 'slide', id: foe.id, path: [from, ways[0]], walk: true });
       foe.plan = prepare(foe);
     }
@@ -4242,6 +4264,20 @@ function fallNow(event) {
   if (event.last || event.power > 3 || KIND[view.kind].boss) slow = event.last || KIND[view.kind].boss ? 0.6 : 0.3;
 }
 
+// A boss at half its health: it rears up, and the sign says what that means.
+function wakeNow(event) {
+  const view = views.get(event.id);
+  if (!view) return;
+  view.jolt = view.squash = 1;
+  burst(view.group.position, PALETTE.orange, 50, 4);
+  shake = 0.4;
+  noise(0.8, 0.4, 320);
+  sound(90, 0.9, 'sawtooth', 190, 0.12);
+  herald(say('wakes', { who: say(`k_${view.kind}`) }), 3, true);
+}
+
+const afterHit = event => (event.type === 'wake' ? wakeNow(event) : fallNow(event));
+
 function playOut(events) {
   for (let n = 0; n < events.length; n++) {
     const event = events[n];
@@ -4252,10 +4288,10 @@ function playOut(events) {
       const due = [];
       let k = 0;
       let seen = 1;
-      while (events[n + 1] && ['hurt', 'die', 'clang'].includes(events[n + 1].type)) {
-        if (due.length >= event.flight.hits.length && events[n + 1].type !== 'die') break;
+      while (events[n + 1] && ['hurt', 'die', 'clang', 'wake'].includes(events[n + 1].type)) {
+        if (due.length >= event.flight.hits.length && !['die', 'wake'].includes(events[n + 1].type)) break;
         const o = events[++n];
-        if (o.type === 'die') due.at(-1)?.after.push(o);
+        if (o.type === 'die' || o.type === 'wake') due.at(-1)?.after.push(o);
         else due.push({ o, d: 0, after: [] });
       }
       due.forEach((x, i) => {
@@ -4300,7 +4336,7 @@ function playOut(events) {
             const { o, after } = due[k++];
             if (o.type === 'clang') clang(o);
             else hurtNow(o);
-            after.forEach(fallNow);
+            after.forEach(afterHit);
           }
         },
         end() {
@@ -4308,7 +4344,7 @@ function playOut(events) {
             const { o, after } = due[k++];
             if (o.type === 'clang') clang(o);
             else hurtNow(o);
-            after.forEach(fallNow);
+            after.forEach(afterHit);
           }
           if (event.twin) axe.visible = false;
         },
@@ -4415,6 +4451,12 @@ function playOut(events) {
       step(0.09, {
         start() {
           hurtNow(event);
+        },
+      });
+    else if (event.type === 'clang' || event.type === 'wake')
+      step(0.09, {
+        start() {
+          event.type === 'clang' ? clang(event) : wakeNow(event);
         },
       });
     else if (event.type === 'die')
@@ -4738,10 +4780,10 @@ function screenInput(key) {
 }
 
 let heraldTimer;
-function herald(text, seconds = 1.5) {
+function herald(text, seconds = 1.5, low = false) {
   tell(text);
   $('herald').textContent = text;
-  $('herald').className = 'show';
+  $('herald').className = low ? 'low show' : 'show';
   clearTimeout(heraldTimer);
   heraldTimer = setTimeout(() => {
     $('herald').className = '';
@@ -5221,6 +5263,7 @@ function drawFigures(dt, idle) {
       const b = view.tag.querySelector('b');
       if (b.textContent !== text) b.textContent = text;
       view.tag.classList.toggle('hit', !!hit?.dealt);
+      view.tag.classList.toggle('spared', !!foe && spared(foe) === foe.hp);
       view.tag.classList.toggle('angry', idle && !!foe?.plan);
       onScreen.copy(view.group.position);
       onScreen.z += view.kind === 'fafnir' ? 1.15 : 0.5;

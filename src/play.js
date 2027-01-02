@@ -55,6 +55,20 @@ function fallNow(event) {
   if (event.last || event.power > 3 || KIND[view.kind].boss) slow = event.last || KIND[view.kind].boss ? 0.6 : 0.3;
 }
 
+// A boss at half its health: it rears up, and the sign says what that means.
+function wakeNow(event) {
+  const view = views.get(event.id);
+  if (!view) return;
+  view.jolt = view.squash = 1;
+  burst(view.group.position, PALETTE.orange, 50, 4);
+  shake = 0.4;
+  noise(0.8, 0.4, 320);
+  sound(90, 0.9, 'sawtooth', 190, 0.12);
+  herald(say('wakes', { who: say(`k_${view.kind}`) }), 3, true);
+}
+
+const afterHit = event => (event.type === 'wake' ? wakeNow(event) : fallNow(event));
+
 function playOut(events) {
   for (let n = 0; n < events.length; n++) {
     const event = events[n];
@@ -65,10 +79,10 @@ function playOut(events) {
       const due = [];
       let k = 0;
       let seen = 1;
-      while (events[n + 1] && ['hurt', 'die', 'clang'].includes(events[n + 1].type)) {
-        if (due.length >= event.flight.hits.length && events[n + 1].type !== 'die') break;
+      while (events[n + 1] && ['hurt', 'die', 'clang', 'wake'].includes(events[n + 1].type)) {
+        if (due.length >= event.flight.hits.length && !['die', 'wake'].includes(events[n + 1].type)) break;
         const o = events[++n];
-        if (o.type === 'die') due.at(-1)?.after.push(o);
+        if (o.type === 'die' || o.type === 'wake') due.at(-1)?.after.push(o);
         else due.push({ o, d: 0, after: [] });
       }
       due.forEach((x, i) => {
@@ -113,7 +127,7 @@ function playOut(events) {
             const { o, after } = due[k++];
             if (o.type === 'clang') clang(o);
             else hurtNow(o);
-            after.forEach(fallNow);
+            after.forEach(afterHit);
           }
         },
         end() {
@@ -121,7 +135,7 @@ function playOut(events) {
             const { o, after } = due[k++];
             if (o.type === 'clang') clang(o);
             else hurtNow(o);
-            after.forEach(fallNow);
+            after.forEach(afterHit);
           }
           if (event.twin) axe.visible = false;
         },
@@ -228,6 +242,12 @@ function playOut(events) {
       step(0.09, {
         start() {
           hurtNow(event);
+        },
+      });
+    else if (event.type === 'clang' || event.type === 'wake')
+      step(0.09, {
+        start() {
+          event.type === 'clang' ? clang(event) : wakeNow(event);
         },
       });
     else if (event.type === 'die')
@@ -551,10 +571,10 @@ function screenInput(key) {
 }
 
 let heraldTimer;
-function herald(text, seconds = 1.5) {
+function herald(text, seconds = 1.5, low = false) {
   tell(text);
   $('herald').textContent = text;
-  $('herald').className = 'show';
+  $('herald').className = low ? 'low show' : 'show';
   clearTimeout(heraldTimer);
   heraldTimer = setTimeout(() => {
     $('herald').className = '';
@@ -1034,6 +1054,7 @@ function drawFigures(dt, idle) {
       const b = view.tag.querySelector('b');
       if (b.textContent !== text) b.textContent = text;
       view.tag.classList.toggle('hit', !!hit?.dealt);
+      view.tag.classList.toggle('spared', !!foe && spared(foe) === foe.hp);
       view.tag.classList.toggle('angry', idle && !!foe?.plan);
       onScreen.copy(view.group.position);
       onScreen.z += view.kind === 'fafnir' ? 1.15 : 0.5;
