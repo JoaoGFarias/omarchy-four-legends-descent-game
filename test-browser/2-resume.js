@@ -77,6 +77,7 @@ async () => {
       T.tick(60);
       if (k % 40 === 0) await wait(0);
     }
+    for (let i = 0; i < 200 && T.state === 'ending'; i++) await wait(50);
     ends.push(`${$('over-title').textContent}: ${$('over-detail').textContent}`);
   }
   out.ended = new Set(ends).size > 1 && T.state !== 'playing';

@@ -50,7 +50,8 @@ function fallNow(event) {
     shake = 0.8;
     noise(1.2, 0.5, 400);
   }
-  dropView(event.id);
+  if (event.last && g.over === 'won') beginMoment(view, true);
+  else dropView(event.id);
   if (event.last || event.power > 3 || KIND[view.kind].boss) slow = event.last || KIND[view.kind].boss ? 0.6 : 0.3;
 }
 
@@ -256,6 +257,7 @@ function playOut(events) {
           shake = 0.35;
           noise(0.3, 0.4, 450);
           sound(200, 0.25, 'square', 80, 0.1);
+          if (!event.left) beginMoment(hero(), false);
         },
       });
     else if (event.type === 'arc')
@@ -330,6 +332,88 @@ function strikeNow(event) {
   } else noise(0.12, 0.2, 1400);
 }
 
+// ---- The last moment -----------------------------------------------------------------------------
+// How a run ends is seen before the page with the words: the last one struck goes down and the camera goes near. With
+// less motion all of it is there at once, and stands still. Giving up has no such moment.
+let moment = null; // { view: who falls, won, from: when, side: which way, landed, next: the next embers }
+const lastMoment = () => (moment ? (moment.won ? 3 : 2.3) : 0);
+const daylight = { sun: sun.intensity, color: sun.color.clone(), sky: scene.children.find(o => o.isHemisphereLight) };
+daylight.fill = daylight.sky.intensity;
+const nearEye = new THREE.Vector3();
+
+function beginMoment(view, won) {
+  const at = view.group.position;
+  const x = Math.round(at.x + (W - 1) / 2);
+  const y = Math.round(at.z + (H - 1) / 2);
+  moment = { view, won, from: clock, side: open(x + 1, y) ? -1 : 1, landed: false, next: 0 };
+  view.tag?.remove();
+  view.tag = null;
+  view.body.position.x = 0;
+  $('herald').className = '';
+  // The light goes out of the dragon's eyes.
+  if (view.kind === 'fafnir')
+    for (const part of view.body.children) if ([surfaces.eye, surfaces.glare].includes(part.material)) part.material = surfaces.dark;
+  if (won) {
+    const hero = views.get('hero');
+    hero.face = Math.atan2(at.x - hero.group.position.x, at.z - hero.group.position.z);
+  }
+}
+
+function endMoment() {
+  if (!moment) return;
+  moment = null;
+  sun.intensity = daylight.sun;
+  sun.color.copy(daylight.color);
+  daylight.sky.intensity = daylight.fill;
+  camera.position.copy(homeEye);
+}
+
+// Everyone topples over, but the dragon sinks down on his gold.
+function fallDown({ view, side }, t) {
+  const { group, body } = view;
+  if (view.kind === 'fafnir') {
+    const sunk = THREE.MathUtils.smoothstep(t, 0.1, 1.5);
+    for (const part of body.children) if (part.material !== surfaces.gold) part.scale.y = 1 - 0.62 * sunk;
+    group.position.x = Math.sin(t * 40) * 0.05 * (1 - sunk) * (calm() ? 0 : 1);
+    return sunk === 1;
+  }
+  const u = clamp(t / 0.55, 0, 1);
+  const back = t > 0.55 ? Math.max(0, Math.sin((t - 0.55) * 12)) * Math.max(0, 0.9 - t) * 0.5 : 0;
+  group.rotation.z = (side * Math.PI * (u * u - back)) / 2;
+  group.position.y = 0.24 * u;
+  return u === 1;
+}
+
+function drawMoment() {
+  if (!moment) return;
+  const { view, won } = moment;
+  const still = calm();
+  const t = still ? 9 : clock - moment.from;
+  const at = view.group.position;
+  const hero = views.get('hero').group;
+  if (fallDown(moment, t) && !moment.landed) {
+    moment.landed = true;
+    noise(0.4, 0.45, 260);
+    if (!still) burst(at, won ? PALETTE.yellow : PALETTE.muted, won ? 60 : 16, won ? 4.5 : 1.8);
+  }
+  if (won && !still && t > moment.next && t < 2.6) {
+    moment.next = t + 0.16;
+    const wide = view.kind === 'fafnir' ? 3 : 0.6;
+    burst(at.clone().add({ x: (Math.random() - 0.5) * wide, y: 0.2, z: 0.3 }), moment.landed ? PALETTE.yellow : PALETTE.orange, 9, 2.6);
+  }
+  if (won && !still) hero.position.y = t > 1.5 && t < 2.7 ? Math.abs(Math.sin(((t - 1.5) / 0.4) * Math.PI)) * 0.3 : 0;
+  const u = THREE.MathUtils.smoothstep(t, 0.1, 1.6);
+  sun.intensity = daylight.sun * lerp(1, won ? 1.25 : 0.5, u);
+  sun.color.copy(daylight.color).lerp(surfaces.gold.color, won ? u * 0.5 : 0);
+  daylight.sky.intensity = daylight.fill * lerp(1, won ? 0.8 : 0.55, u);
+  nearEye.copy(at);
+  // The winner is in the picture too, unless that would make both of them small.
+  const both = won && at.distanceTo(hero.position) < 4.5;
+  nearEye.lerp(hero.position, both ? 0.4 : won ? 0.1 : 0);
+  nearEye.setY(0).addScaledVector(homeEye, both ? 0.58 : 0.42);
+  camera.position.lerpVectors(homeEye, nearEye, u);
+}
+
 // ---- A round -------------------------------------------------------------------------------------
 let aim = -Math.PI / 2;
 let aiming = false;
@@ -385,6 +469,7 @@ function chooseLevel(n) {
 }
 
 function enter() {
+  endMoment();
   drawn = g.floor;
   eye = null;
   lastNear = '';
@@ -778,7 +863,7 @@ function update(dt) {
   }
   if (g.over) {
     closing += dt;
-    if (closing > 0.6) finish();
+    if (closing > (moment ? 0.1 : 0.6)) finish();
     return;
   }
   if (g.picks) {
@@ -925,6 +1010,7 @@ function drawFigures(dt, idle) {
   const hits = new Map();
   if (idle && preview) for (const h of preview.hits) hits.set(h.id, h);
   for (const [id, view] of views) {
+    if (view === moment?.view) continue;
     view.jolt = Math.max(0, view.jolt - dt * 4);
     view.squash = Math.max(0, view.squash - dt * 4);
     let face = view.face;
@@ -1037,7 +1123,7 @@ function showPlates(tip, catches, keys) {
 function draw(dt) {
   if (state !== 'paused' && state !== 'help') clock += dt;
   frames = (frames + 1) % 4;
-  shadows(scenes.length > 0 || state === 'title' || !!preview || !frames);
+  shadows(scenes.length > 0 || state === 'title' || state === 'ending' || !!preview || !frames);
   const playing = state === 'playing';
   const idle = playing && !scenes.length && !g.over && !g.picks;
   drawPath();
@@ -1062,6 +1148,7 @@ function draw(dt) {
     $('choices').children[picked].focus({ preventScroll: true });
   stepRing.scale.setScalar(1 + Math.sin(clock * 4) * 0.05);
   drawThings(dt);
+  drawMoment();
   drawSparks(dt);
   document.body.classList.toggle('playing', playing || state === 'paused');
   const catches = idle && preview?.caught;

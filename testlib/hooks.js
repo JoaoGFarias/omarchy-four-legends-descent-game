@@ -1,6 +1,10 @@
 window.T = {
   show,
   calm,
+  camera,
+  comfort,
+  sun,
+  sinceEnd,
   name: NAME,
   words: WORDS[LANG],
   end() {

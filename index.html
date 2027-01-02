@@ -486,7 +486,7 @@ const WORDS = {
     r_sleipnir: 'Sleipnir',
     r_sleipnir2: 'Fell two in one turn and enemies lose theirs',
     r_hermes: 'Sandals of Hermes',
-    r_hermes2: 'Catching your weapon after a hit costs no turn',
+    r_hermes2: 'Once between two enemy turns, catching your weapon after a hit costs no turn',
     r_medusa: 'Medusa’s gaze',
     r_medusa2: 'Hits of 4 or more turn the enemy to stone for 2 turns',
     r_storm: 'Storm of Thor',
@@ -631,7 +631,7 @@ const WORDS = {
     r_sleipnir: 'Sleipnir',
     r_sleipnir2: 'Vença dois num turno e os inimigos perdem o deles',
     r_hermes: 'Sandálias de Hermes',
-    r_hermes2: 'Apanhar sua arma após um acerto não gasta turno',
+    r_hermes2: 'Uma vez entre dois turnos inimigos, apanhar sua arma após um acerto não gasta turno',
     r_medusa: 'Olhar da Medusa',
     r_medusa2: 'Golpes de 4 ou mais petrificam o inimigo por 2 turnos',
     r_storm: 'Tempestade de Thor',
@@ -776,7 +776,7 @@ const WORDS = {
     r_sleipnir: 'Sleipnir',
     r_sleipnir2: 'Vence a dos en un turno y los enemigos pierden el suyo',
     r_hermes: 'Sandalias de Hermes',
-    r_hermes2: 'Atrapar tu arma tras un golpe no gasta turno',
+    r_hermes2: 'Una vez entre dos turnos enemigos, atrapar tu arma tras un golpe no gasta turno',
     r_medusa: 'Mirada de Medusa',
     r_medusa2: 'Los golpes de 4 o más petrifican al enemigo 2 turnos',
     r_storm: 'Tormenta de Thor',
@@ -921,7 +921,7 @@ const WORDS = {
     r_sleipnir: 'Sleipnir',
     r_sleipnir2: 'Abattez-en deux en un tour et les ennemis perdent le leur',
     r_hermes: 'Sandales d’Hermès',
-    r_hermes2: 'Rattraper votre arme après un coup ne coûte pas de tour',
+    r_hermes2: 'Une fois entre deux tours ennemis, rattraper votre arme après un coup ne coûte pas de tour',
     r_medusa: 'Regard de Méduse',
     r_medusa2: 'Les coups de 4 ou plus pétrifient l’ennemi pendant 2 tours',
     r_storm: 'Tempête de Thor',
@@ -1066,7 +1066,7 @@ const WORDS = {
     r_sleipnir: 'Sleipnir',
     r_sleipnir2: 'Fälle zwei in einem Zug, und die Gegner verlieren ihren',
     r_hermes: 'Sandalen des Hermes',
-    r_hermes2: 'Die Waffe nach einem Treffer zu fangen kostet keinen Zug',
+    r_hermes2: 'Einmal zwischen zwei Gegnerzügen kostet es keinen Zug, die Waffe nach einem Treffer zu fangen',
     r_medusa: 'Blick der Medusa',
     r_medusa2: 'Treffer ab 4 versteinern den Gegner für 2 Züge',
     r_storm: 'Thors Sturm',
@@ -1211,7 +1211,7 @@ const WORDS = {
     r_sleipnir: '斯莱普尼尔',
     r_sleipnir2: '一回合击败两个敌人，其余敌人就失去这一回合',
     r_hermes: '赫尔墨斯之靴',
-    r_hermes2: '命中敌人后接住武器，不消耗回合',
+    r_hermes2: '命中敌人后接住武器，不消耗回合；敌人行动之后才能再次生效',
     r_medusa: '美杜莎的凝视',
     r_medusa2: '4 点以上的伤害会使敌人石化 2 回合',
     r_storm: '索尔的风暴',
@@ -2816,6 +2816,7 @@ function nextFloor() {
   g.picks = null;
   g.guard = has('awe');
   g.charged = false;
+  g.sped = false;
   const boss = g.floor === 9;
   deal(g.floor);
   for (;;) {
@@ -3242,7 +3243,8 @@ function act(order) {
       told.push({ type: 'catch', gain });
     } else told.push({ type: 'land', ...main.land });
     pickUp();
-    if (main.caught && has('hermes') && main.hits.some(h => h.dealt)) free = true;
+    // The sandals give one free turn, then the foes must have had theirs. Without that, one good throw could go on for ever.
+    if (main.caught && has('hermes') && !g.sped && main.hits.some(h => h.dealt)) free = g.sped = true;
   } else if (order.go) {
     const [dx, dy] = order.go;
     const x = g.hero.x + dx;
@@ -3260,7 +3262,10 @@ function act(order) {
       pickUp();
     }
   }
-  if (g.foes.length && !free && !(has('sleipnir') && felled > 1)) foePhase();
+  if (g.foes.length && !free && !(has('sleipnir') && felled > 1)) {
+    foePhase();
+    g.sped = false;
+  }
   if (!g.foes.length && !g.over) {
     g.score += 100 * g.floor * (g.level + 1);
     g.hp = Math.min(g.max, g.hp + 1 + (has('grail') ? 1 : 0));
@@ -4163,9 +4168,11 @@ function build() {
   );
 }
 
+const homeEye = new THREE.Vector3(); // where the camera stands while a run goes on
 function resized() {
   camera.clearViewOffset();
   fitCamera(W + 1.5, H + 1.5, { tilt: 1.02, target: [0, 0, 0], margin: Math.min(0.94, 1 - 58 / innerHeight) });
+  homeEye.copy(camera.position);
   const pad = Math.min(24, innerHeight * 0.03);
   camera.setViewOffset(innerWidth, innerHeight, 0, pad, innerWidth, innerHeight);
   fitPixels();
@@ -4230,7 +4237,8 @@ function fallNow(event) {
     shake = 0.8;
     noise(1.2, 0.5, 400);
   }
-  dropView(event.id);
+  if (event.last && g.over === 'won') beginMoment(view, true);
+  else dropView(event.id);
   if (event.last || event.power > 3 || KIND[view.kind].boss) slow = event.last || KIND[view.kind].boss ? 0.6 : 0.3;
 }
 
@@ -4436,6 +4444,7 @@ function playOut(events) {
           shake = 0.35;
           noise(0.3, 0.4, 450);
           sound(200, 0.25, 'square', 80, 0.1);
+          if (!event.left) beginMoment(hero(), false);
         },
       });
     else if (event.type === 'arc')
@@ -4510,6 +4519,88 @@ function strikeNow(event) {
   } else noise(0.12, 0.2, 1400);
 }
 
+// ---- The last moment -----------------------------------------------------------------------------
+// How a run ends is seen before the page with the words: the last one struck goes down and the camera goes near. With
+// less motion all of it is there at once, and stands still. Giving up has no such moment.
+let moment = null; // { view: who falls, won, from: when, side: which way, landed, next: the next embers }
+const lastMoment = () => (moment ? (moment.won ? 3 : 2.3) : 0);
+const daylight = { sun: sun.intensity, color: sun.color.clone(), sky: scene.children.find(o => o.isHemisphereLight) };
+daylight.fill = daylight.sky.intensity;
+const nearEye = new THREE.Vector3();
+
+function beginMoment(view, won) {
+  const at = view.group.position;
+  const x = Math.round(at.x + (W - 1) / 2);
+  const y = Math.round(at.z + (H - 1) / 2);
+  moment = { view, won, from: clock, side: open(x + 1, y) ? -1 : 1, landed: false, next: 0 };
+  view.tag?.remove();
+  view.tag = null;
+  view.body.position.x = 0;
+  $('herald').className = '';
+  // The light goes out of the dragon's eyes.
+  if (view.kind === 'fafnir')
+    for (const part of view.body.children) if ([surfaces.eye, surfaces.glare].includes(part.material)) part.material = surfaces.dark;
+  if (won) {
+    const hero = views.get('hero');
+    hero.face = Math.atan2(at.x - hero.group.position.x, at.z - hero.group.position.z);
+  }
+}
+
+function endMoment() {
+  if (!moment) return;
+  moment = null;
+  sun.intensity = daylight.sun;
+  sun.color.copy(daylight.color);
+  daylight.sky.intensity = daylight.fill;
+  camera.position.copy(homeEye);
+}
+
+// Everyone topples over, but the dragon sinks down on his gold.
+function fallDown({ view, side }, t) {
+  const { group, body } = view;
+  if (view.kind === 'fafnir') {
+    const sunk = THREE.MathUtils.smoothstep(t, 0.1, 1.5);
+    for (const part of body.children) if (part.material !== surfaces.gold) part.scale.y = 1 - 0.62 * sunk;
+    group.position.x = Math.sin(t * 40) * 0.05 * (1 - sunk) * (calm() ? 0 : 1);
+    return sunk === 1;
+  }
+  const u = clamp(t / 0.55, 0, 1);
+  const back = t > 0.55 ? Math.max(0, Math.sin((t - 0.55) * 12)) * Math.max(0, 0.9 - t) * 0.5 : 0;
+  group.rotation.z = (side * Math.PI * (u * u - back)) / 2;
+  group.position.y = 0.24 * u;
+  return u === 1;
+}
+
+function drawMoment() {
+  if (!moment) return;
+  const { view, won } = moment;
+  const still = calm();
+  const t = still ? 9 : clock - moment.from;
+  const at = view.group.position;
+  const hero = views.get('hero').group;
+  if (fallDown(moment, t) && !moment.landed) {
+    moment.landed = true;
+    noise(0.4, 0.45, 260);
+    if (!still) burst(at, won ? PALETTE.yellow : PALETTE.muted, won ? 60 : 16, won ? 4.5 : 1.8);
+  }
+  if (won && !still && t > moment.next && t < 2.6) {
+    moment.next = t + 0.16;
+    const wide = view.kind === 'fafnir' ? 3 : 0.6;
+    burst(at.clone().add({ x: (Math.random() - 0.5) * wide, y: 0.2, z: 0.3 }), moment.landed ? PALETTE.yellow : PALETTE.orange, 9, 2.6);
+  }
+  if (won && !still) hero.position.y = t > 1.5 && t < 2.7 ? Math.abs(Math.sin(((t - 1.5) / 0.4) * Math.PI)) * 0.3 : 0;
+  const u = THREE.MathUtils.smoothstep(t, 0.1, 1.6);
+  sun.intensity = daylight.sun * lerp(1, won ? 1.25 : 0.5, u);
+  sun.color.copy(daylight.color).lerp(surfaces.gold.color, won ? u * 0.5 : 0);
+  daylight.sky.intensity = daylight.fill * lerp(1, won ? 0.8 : 0.55, u);
+  nearEye.copy(at);
+  // The winner is in the picture too, unless that would make both of them small.
+  const both = won && at.distanceTo(hero.position) < 4.5;
+  nearEye.lerp(hero.position, both ? 0.4 : won ? 0.1 : 0);
+  nearEye.setY(0).addScaledVector(homeEye, both ? 0.58 : 0.42);
+  camera.position.lerpVectors(homeEye, nearEye, u);
+}
+
 // ---- A round -------------------------------------------------------------------------------------
 let aim = -Math.PI / 2;
 let aiming = false;
@@ -4565,6 +4656,7 @@ function chooseLevel(n) {
 }
 
 function enter() {
+  endMoment();
   drawn = g.floor;
   eye = null;
   lastNear = '';
@@ -4958,7 +5050,7 @@ function update(dt) {
   }
   if (g.over) {
     closing += dt;
-    if (closing > 0.6) finish();
+    if (closing > (moment ? 0.1 : 0.6)) finish();
     return;
   }
   if (g.picks) {
@@ -5105,6 +5197,7 @@ function drawFigures(dt, idle) {
   const hits = new Map();
   if (idle && preview) for (const h of preview.hits) hits.set(h.id, h);
   for (const [id, view] of views) {
+    if (view === moment?.view) continue;
     view.jolt = Math.max(0, view.jolt - dt * 4);
     view.squash = Math.max(0, view.squash - dt * 4);
     let face = view.face;
@@ -5217,7 +5310,7 @@ function showPlates(tip, catches, keys) {
 function draw(dt) {
   if (state !== 'paused' && state !== 'help') clock += dt;
   frames = (frames + 1) % 4;
-  shadows(scenes.length > 0 || state === 'title' || !!preview || !frames);
+  shadows(scenes.length > 0 || state === 'title' || state === 'ending' || !!preview || !frames);
   const playing = state === 'playing';
   const idle = playing && !scenes.length && !g.over && !g.picks;
   drawPath();
@@ -5242,6 +5335,7 @@ function draw(dt) {
     $('choices').children[picked].focus({ preventScroll: true });
   stepRing.scale.setScalar(1 + Math.sin(clock * 4) * 0.05);
   drawThings(dt);
+  drawMoment();
   drawSparks(dt);
   document.body.classList.toggle('playing', playing || state === 'paused');
   const catches = idle && preview?.caught;
@@ -5289,7 +5383,26 @@ function endRound(won, { title, detail } = {}) {
   $('over-best').textContent = isBest ? say('newBest') : '';
   log('info', 'ended', { won, title, score });
   _keepLog();
-  show(won ? 'won' : 'over');
+  _afterMoment = won ? 'won' : 'over';
+  _momentLeft = typeof lastMoment === 'function' ? lastMoment(won) : 0;
+  _sinceEnd = 0;
+  show(_momentLeft > 0 ? 'ending' : _afterMoment);
+}
+
+// What happened last deserves a look before the page with the words covers it. A game that wants this says for how many
+// seconds, `const lastMoment = won => (won ? 3 : 2);`, and draws it while `state` is 'ending'; sinceEnd() counts up from 0.
+// Everything is saved by then. Any of the main keys goes on to the page.
+let _momentLeft = 0;
+let _sinceEnd = 0;
+let _afterMoment = 'over';
+const sinceEnd = () => _sinceEnd;
+
+function _holdMoment(dt) {
+  _sinceEnd += dt;
+  _momentLeft -= dt;
+  // The key that ended the round may still be hammered: it does not count at once.
+  const skip = _sinceEnd > 0.6 && (wasPressed('action') || wasPressed('pause') || wasClicked(0));
+  if (_momentLeft <= 0 || skip) show(_afterMoment);
 }
 
 for (const line of document.querySelectorAll('.leave')) line.hidden = !canLeave();
@@ -5327,7 +5440,8 @@ function _frame(dt) {
     _muted = !_muted;
     saved.set('muted', _muted);
   }
-  if (state === 'help') {
+  if (state === 'ending') _holdMoment(dt);
+  else if (state === 'help') {
     const way = (_pressed.has('ArrowDown') ? 1 : 0) - (_pressed.has('ArrowUp') ? 1 : 0);
     if (way && $('help').scrollHeight > $('help').clientHeight + 1)
       $('help').scrollBy(0, way * 100); // more than fits: these keys read on

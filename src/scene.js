@@ -620,9 +620,11 @@ function build() {
   );
 }
 
+const homeEye = new THREE.Vector3(); // where the camera stands while a run goes on
 function resized() {
   camera.clearViewOffset();
   fitCamera(W + 1.5, H + 1.5, { tilt: 1.02, target: [0, 0, 0], margin: Math.min(0.94, 1 - 58 / innerHeight) });
+  homeEye.copy(camera.position);
   const pad = Math.min(24, innerHeight * 0.03);
   camera.setViewOffset(innerWidth, innerHeight, 0, pad, innerWidth, innerHeight);
   fitPixels();
